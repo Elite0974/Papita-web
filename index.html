@@ -36,10 +36,12 @@
   .back-face { /* parte de atrás: lo que se ve al inicio */
     background:repeating-linear-gradient(45deg,var(--blanco) 0 14px,#f3d5d7 14px 28px);
     border:8px solid var(--blanco); }
-  .back-face::after { content:"?"; width:90px; height:90px; border-radius:50%; background:var(--rojo); color:var(--blanco);
+  .back-face::after { content:attr(data-num); width:90px; height:90px; border-radius:50%; background:var(--rojo); color:var(--blanco);
     font-size:3.4rem; font-weight:900; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 6px var(--blanco); }
   .front-face { transform:rotateY(180deg); background:var(--blanco); color:var(--rojo); border:8px solid var(--rojo);
     font-size:1.6rem; font-weight:900; text-align:center; padding:14px; word-break:break-word; flex-direction:column; gap:10px; }
+  .front-face a { color:var(--rojo); font-size:1rem; font-weight:700; text-decoration:underline; }
+  .front-face a:hover { color:var(--rojo-osc); }
   .front-face img { height:290px; filter:drop-shadow(0 6px 6px rgba(0,0,0,.35)); image-rendering:pixelated; }
 
   footer { margin-top:70px; opacity:.7; font-size:.8rem; }
@@ -61,10 +63,10 @@
 
   <h2>Jugadores</h2>
   <div class="cards">
-    <button class="card" aria-label="Revelar jugador"><div class="inner">
-      <div class="face back-face"></div><div class="face front-face"><img src="img/elite0974.png" alt="Skin de Elite0974">Elite0974</div></div></button>
-    <button class="card" aria-label="Revelar jugador"><div class="inner">
-      <div class="face back-face"></div><div class="face front-face"><img src="img/papita21xd.png" alt="Skin de Papita21xd">Papita21xd</div></div></button>
+    <div class="card" role="button" tabindex="0" aria-label="Revelar jugador"><div class="inner">
+      <div class="face back-face" data-num="1"></div><div class="face front-face"><img src="img/elite0974.png" alt="Skin de Elite0974">Elite0974<a href="https://kick.com/elite0974" target="_blank" rel="noopener">kick.com/elite0974</a></div></div></div>
+    <div class="card" role="button" tabindex="0" aria-label="Revelar jugador"><div class="inner">
+      <div class="face back-face" data-num="2"></div><div class="face front-face"><img src="img/papita21xd.png" alt="Skin de Papita21XD">Papita21XD<a href="https://kick.com/papita21xd" target="_blank" rel="noopener">kick.com/papita21xd</a></div></div></div>
   </div>
 
   <footer>Papita Peru Game</footer>
@@ -86,7 +88,7 @@
   }
   tick(); setInterval(tick, 250);
 
-  document.querySelectorAll(".card").forEach(c => c.addEventListener("click", () => c.classList.toggle("flipped")));
+  document.querySelectorAll(".card").forEach(c => c.addEventListener("click", e => { if (!e.target.closest("a")) c.classList.toggle("flipped"); }));
 </script>
 </body>
 </html>
