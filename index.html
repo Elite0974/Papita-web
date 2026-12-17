@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papita Peru Game</title>
+<style>
+  :root { --rojo:#d91e2a; --rojo-osc:#8f0f18; --blanco:#fff; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    min-height:100vh; font-family:"Segoe UI",system-ui,sans-serif; color:var(--blanco);
+    background:radial-gradient(circle at 50% 0%, #e32a36 0%, var(--rojo-osc) 60%, #4a070c 100%);
+    display:flex; flex-direction:column; align-items:center; padding:48px 20px;
+  }
+  h1 { font-size:clamp(2.2rem,7vw,4.5rem); font-weight:900; letter-spacing:2px; text-transform:uppercase; text-align:center; text-shadow:0 4px 0 rgba(0,0,0,.25); }
+  h1 span { background:var(--blanco); color:var(--rojo); padding:0 .25em; border-radius:10px; display:inline-block; transform:rotate(-2deg); }
+  .sub { margin-top:10px; opacity:.9; letter-spacing:4px; text-transform:uppercase; font-size:.9rem; }
+
+  .timer { margin-top:40px; text-align:center; }
+  .timer p { margin-bottom:14px; letter-spacing:3px; text-transform:uppercase; font-size:.85rem; }
+  .boxes { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+  .box { background:var(--blanco); color:var(--rojo); border-radius:14px; width:90px; padding:14px 0; box-shadow:0 8px 20px rgba(0,0,0,.3); }
+  .box b { display:block; font-size:2.4rem; font-variant-numeric:tabular-nums; }
+  .box small { font-size:.7rem; letter-spacing:2px; text-transform:uppercase; color:#555; }
+  #fin { font-size:1.6rem; font-weight:800; display:none; }
+
+  h2 { margin:60px 0 24px; letter-spacing:4px; text-transform:uppercase; }
+  .cards { display:flex; gap:40px; flex-wrap:wrap; justify-content:center; }
+
+  .card { width:240px; height:400px; perspective:1000px; cursor:pointer; background:none; border:0; }
+  .inner { position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform .9s cubic-bezier(.4,.2,.2,1); }
+  .card.flipped .inner { transform:rotateY(180deg); }
+  .card:hover:not(.flipped) .inner { transform:rotateY(8deg) translateY(-6px); }
+  .face { position:absolute; inset:0; border-radius:18px; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    display:flex; align-items:center; justify-content:center; box-shadow:0 12px 30px rgba(0,0,0,.4); }
+  .back-face { /* parte de atrás: lo que se ve al inicio */
+    background:repeating-linear-gradient(45deg,var(--blanco) 0 14px,#f3d5d7 14px 28px);
+    border:8px solid var(--blanco); }
+  .back-face::after { content:"?"; width:90px; height:90px; border-radius:50%; background:var(--rojo); color:var(--blanco);
+    font-size:3.4rem; font-weight:900; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 6px var(--blanco); }
+  .front-face { transform:rotateY(180deg); background:var(--blanco); color:var(--rojo); border:8px solid var(--rojo);
+    font-size:1.6rem; font-weight:900; text-align:center; padding:14px; word-break:break-word; flex-direction:column; gap:10px; }
+  .front-face img { height:290px; filter:drop-shadow(0 6px 6px rgba(0,0,0,.35)); image-rendering:pixelated; }
+
+  footer { margin-top:70px; opacity:.7; font-size:.8rem; }
+</style>
+</head>
+<body>
+  <h1>Papita <span>Peru</span> Game</h1>
+  <div class="sub">Evento de Minecraft</div>
+
+  <div class="timer">
+    <p>El evento comienza en</p>
+    <div class="boxes" id="boxes">
+      <div class="box"><b id="h">00</b><small>Horas</small></div>
+      <div class="box"><b id="m">00</b><small>Minutos</small></div>
+      <div class="box"><b id="s">00</b><small>Segundos</small></div>
+    </div>
+    <div id="fin">¡Comenzó el evento!</div>
+  </div>
+
+  <h2>Jugadores</h2>
+  <div class="cards">
+    <button class="card" aria-label="Revelar jugador"><div class="inner">
+      <div class="face back-face"></div><div class="face front-face"><img src="img/elite0974.png" alt="Skin de Elite0974">Elite0974</div></div></button>
+    <button class="card" aria-label="Revelar jugador"><div class="inner">
+      <div class="face back-face"></div><div class="face front-face"><img src="img/papita21xd.png" alt="Skin de Papita21xd">Papita21xd</div></div></button>
+  </div>
+
+  <footer>Papita Peru Game</footer>
+
+<script>
+  // Meta: mañana a las 12:00 (hora de Perú, UTC-5). Cambia la fecha si es necesario.
+  const target = new Date("2026-12-18T12:00:00-05:00").getTime();
+  const pad = n => String(n).padStart(2,"0");
+  function tick(){
+    let d = Math.max(0, target - Date.now());
+    if (d === 0) {
+      document.getElementById("boxes").style.display = "none";
+      document.getElementById("fin").style.display = "block";
+      return;
+    }
+    document.getElementById("h").textContent = pad(Math.floor(d/3600000));
+    document.getElementById("m").textContent = pad(Math.floor(d%3600000/60000));
+    document.getElementById("s").textContent = pad(Math.floor(d%60000/1000));
+  }
+  tick(); setInterval(tick, 250);
+
+  document.querySelectorAll(".card").forEach(c => c.addEventListener("click", () => c.classList.toggle("flipped")));
+</script>
+</body>
+</html>
