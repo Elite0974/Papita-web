@@ -64,7 +64,7 @@
   body { padding-bottom:150px; }
 
   /* ---- Boton de codigo, panel de admin y avisos en pantalla ---- */
-  .codigo-btn { position:fixed; left:16px; bottom:16px; z-index:50; background:rgba(0,0,0,.55); color:#fff; border:2px solid rgba(255,255,255,.5);
+  .codigo-btn { align-self:flex-start; margin-top:60px; background:rgba(0,0,0,.55); color:#fff; border:2px solid rgba(255,255,255,.5);
     border-radius:10px; padding:10px 18px; font-weight:800; letter-spacing:2px; text-transform:uppercase; cursor:pointer; font-size:.8rem; }
   .codigo-btn:hover { background:rgba(0,0,0,.8); }
   .modal { position:fixed; inset:0; z-index:100; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; padding:16px; }
@@ -95,13 +95,14 @@
   <div class="sub">Evento de Minecraft</div>
 
   <div class="timer">
-    <p>El evento comienza en</p>
+    <p>Tiempo restante</p>
     <div class="boxes" id="boxes">
-      <div class="box"><b id="h">00</b><small>Horas</small></div>
-      <div class="box"><b id="m">00</b><small>Minutos</small></div>
-      <div class="box"><b id="s">00</b><small>Segundos</small></div>
+      <div class="box"><b id="d">??</b><small>Días</small></div>
+      <div class="box"><b id="h">??</b><small>Horas</small></div>
+      <div class="box"><b id="m">??</b><small>Minutos</small></div>
+      <div class="box"><b id="s">??</b><small>Segundos</small></div>
     </div>
-    <div id="fin">¡Comenzó el evento!</div>
+    <div id="fin">¡Terminó el evento!</div>
   </div>
 
   <h2>Administradores</h2>
@@ -115,11 +116,9 @@
   <h2>Jugadores</h2>
   <div class="cards players" id="players"></div>
 
-  <button class="codigo-btn" id="codigoBtn" type="button">Código</button>
-
   <div class="modal" id="modalCodigo" hidden><div class="modal-box">
     <h3>Solo administradores</h3>
-    <input type="password" id="codigoInput" placeholder="Código" autocomplete="off" inputmode="numeric">
+    <input type="password" id="codigoInput" placeholder="Código" autocomplete="off">
     <div id="codigoErr"></div>
     <button class="btn full" id="codigoOk" type="button">Entrar</button>
     <button class="btn gris full" id="codigoCancel" type="button" style="margin-top:8px">Cancelar</button>
@@ -128,7 +127,13 @@
   <div class="modal" id="panel" hidden><div class="modal-box">
     <h3>Panel de administrador</h3>
     <h4>Sonido fuerte</h4>
-    <button class="btn full" id="bSonido" type="button">Enviar sonido</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn" style="flex:1" data-sonido="sirena" type="button">Sirena</button>
+      <button class="btn" style="flex:1" data-sonido="grito" type="button">Grito</button>
+      <button class="btn" style="flex:1" data-sonido="bocina" type="button">Bocina</button>
+    </div>
+    <h4>Cronómetro</h4>
+    <button class="btn full" id="bTiempo" type="button">Mostrar el tiempo a todos</button>
     <h4>Mensaje en pantalla</h4>
     <input type="text" id="msgInput" maxlength="100" placeholder="Escribe un mensaje...">
     <button class="btn full" id="bTexto" type="button">Enviar mensaje</button>
@@ -145,20 +150,22 @@
   <a class="marca-discord" href="https://discord.gg/cUS42QjPN6" target="_blank" rel="noopener" aria-label="Únete al Discord" title="Únete al Discord"><img src="img/marca.png" alt="PST Studios - Discord"></a>
 
   <footer>Papita Peru Game</footer>
+  <button class="codigo-btn" id="codigoBtn" type="button">Código</button>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.18.0/dist/mqtt.min.js"></script>
 <script>
-  // Meta: mañana a las 12:00 (hora de Perú, UTC-5). Cambia la fecha si es necesario.
-  const target = new Date("2026-12-18T12:00:00-05:00").getTime();
+  // Meta: fecha de fin del cronometro (hora de Peru, UTC-5). Cambia la fecha si es necesario.
+  let mostrarTiempo = false;  // lo decide el panel de admin (se sincroniza para todos)
+  const target = new Date("2027-01-18T12:00:00-05:00").getTime();  // por ahora: un mes
   const pad = n => String(n).padStart(2,"0");
   function tick(){
+    const ids = ["d","h","m","s"];
+    if (!mostrarTiempo) { ids.forEach(i => document.getElementById(i).textContent = "??"); document.getElementById("boxes").style.display = ""; document.getElementById("fin").style.display = "none"; return; }
     let d = Math.max(0, target - Date.now());
-    if (d === 0) {
-      document.getElementById("boxes").style.display = "none";
-      document.getElementById("fin").style.display = "block";
-      return;
-    }
-    document.getElementById("h").textContent = pad(Math.floor(d/3600000));
+    document.getElementById("boxes").style.display = d === 0 ? "none" : "";
+    document.getElementById("fin").style.display = d === 0 ? "block" : "none";
+    document.getElementById("d").textContent = pad(Math.floor(d/86400000));
+    document.getElementById("h").textContent = pad(Math.floor(d%86400000/3600000));
     document.getElementById("m").textContent = pad(Math.floor(d%3600000/60000));
     document.getElementById("s").textContent = pad(Math.floor(d%60000/1000));
   }
@@ -177,21 +184,55 @@
   }
 
   // ===== Panel de administrador + avisos en tiempo real (via MQTT) =====
-  const TOPIC = "ppg-e32a72f4931255cbef97/avisos", ME = Math.random().toString(36).slice(2), CODIGO = "0974", DUR = 5000;
+  const TOPIC = "ppg-e32a72f4931255cbef97/avisos", ME = Math.random().toString(36).slice(2), CODIGO = "pst0974", DUR = 5000, ESTADO = TOPIC.replace("/avisos", "/estado");
   const $ = id => document.getElementById(id);
 
   // Audio: los navegadores exigen un gesto del usuario, se activa en el primer toque/tecla
   let actx = null;
   function unlock(){ try { actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); } catch(e){} }
   ["pointerdown","keydown","touchstart"].forEach(e => addEventListener(e, unlock, {passive:true}));
+  function ctxListo(){ unlock(); return actx && actx.state === "running"; }
   function sirena(){
-    unlock(); if (!actx || actx.state !== "running") return;
+    if (!ctxListo()) return;
     const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime, dur = 3;
-    o.type = "sawtooth"; g.gain.value = 0.8;
+    o.type = "sawtooth";
     for (let i = 0; i < dur * 4; i++) o.frequency.setValueAtTime(i % 2 ? 600 : 1100, t + i * 0.25);
-    g.gain.setValueAtTime(0.8, t + dur - 0.1); g.gain.linearRampToValueAtTime(0, t + dur);
+    g.gain.setValueAtTime(0.8, t); g.gain.setValueAtTime(0.8, t + dur - 0.1); g.gain.linearRampToValueAtTime(0, t + dur);
     o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
   }
+  // Grito de susto: tono agudo que sube de golpe, con vibrato, ruido y formantes de "voz"
+  function grito(){
+    if (!ctxListo()) return;
+    const t = actx.currentTime, dur = 2.4, out = actx.createGain();
+    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(1, t + 0.04);
+    out.gain.setValueAtTime(1, t + dur - 0.6); out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const comp = actx.createDynamicsCompressor(); out.connect(comp); comp.connect(actx.destination);
+    const bandas = [[900, 6], [2300, 8], [3400, 10]].map(([f, q]) => { const b = actx.createBiquadFilter(); b.type = "bandpass"; b.frequency.value = f; b.Q.value = q; b.connect(out); return b; });
+    const fuente = actx.createGain(); bandas.forEach(b => fuente.connect(b)); fuente.gain.value = 1.4;
+    for (const mult of [1, 1.01, 0.5]) {
+      const o = actx.createOscillator(); o.type = "sawtooth";
+      o.frequency.setValueAtTime(500 * mult, t); o.frequency.exponentialRampToValueAtTime(1500 * mult, t + 0.25);
+      o.frequency.linearRampToValueAtTime(1250 * mult, t + dur);
+      const lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 9; lg.gain.value = 60 * mult;
+      lfo.connect(lg).connect(o.frequency); o.connect(fuente); o.start(t); o.stop(t + dur); lfo.start(t); lfo.stop(t + dur);
+    }
+    const buf = actx.createBuffer(1, actx.sampleRate * dur, actx.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
+    const ruido = actx.createBufferSource(); ruido.buffer = buf; ruido.connect(fuente); ruido.start(t);
+  }
+  // Bocina fuerte tipo "air horn": acorde de ondas cuadradas
+  function bocina(){
+    if (!ctxListo()) return;
+    const t = actx.currentTime, dur = 2, g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7, t + 0.03);
+    g.gain.setValueAtTime(0.7, t + dur - 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.connect(actx.destination);
+    for (const f of [233, 294, 349, 466]) {
+      const o = actx.createOscillator(); o.type = "square"; o.frequency.setValueAtTime(f * 1.04, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.15);
+      o.connect(g); o.start(t); o.stop(t + dur);
+    }
+  }
+  const SONIDOS = { sirena, grito, bocina };
   let avisoTimer;
   function mostrar(nodo){
     const a = $("aviso"); a.replaceChildren(nodo); a.hidden = false;
@@ -204,11 +245,13 @@
   let cli = null;
   try {
     cli = mqtt.connect("wss://broker.emqx.io:8084/mqtt", { reconnectPeriod: 3000, connectTimeout: 8000 });
-    cli.on("connect", () => cli.subscribe(TOPIC));
-    cli.on("message", (_, payload) => {
+    cli.on("connect", () => cli.subscribe([TOPIC, ESTADO], () => cli.publish(TOPIC, JSON.stringify({ t:"hola", from:ME }))));  // "hola": pide el estado a un admin conectado
+    cli.on("message", (topic, payload) => {
       let d; try { d = JSON.parse(payload.toString()); } catch(_) { return; }
+      if (topic === ESTADO) { if (d) { mostrarTiempo = d.show === true; tick(); actualizarBtnTiempo(); } return; }
       if (!d || d.from === ME) return;
-      if (d.t === "sound") sirena();
+      if (d.t === "hola") { if (controlaTiempo) pubEstado(); return; }
+      if (d.t === "sound") (SONIDOS[d.v] || sirena)();
       else if (d.t === "text") mostrarTexto(d.v);
       else if (d.t === "img" && typeof d.v === "string" && /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/.test(d.v)) mostrarImagen(d.v);
     });
@@ -242,7 +285,7 @@
     $("codigoErr").textContent = ""; $("codigoInput").value = ""; $("modalCodigo").hidden = false; $("codigoInput").focus();
   };
   function probarCodigo(){
-    if ($("codigoInput").value.trim() === CODIGO) { sessionStorage.setItem("adm","1"); $("modalCodigo").hidden = true; abrirPanel(); }
+    if ($("codigoInput").value.trim().toLowerCase() === CODIGO) { sessionStorage.setItem("adm","1"); $("modalCodigo").hidden = true; abrirPanel(); }
     else $("codigoErr").textContent = "Código incorrecto";
   }
   $("codigoOk").onclick = probarCodigo;
@@ -250,7 +293,18 @@
   $("codigoCancel").onclick = () => $("modalCodigo").hidden = true;
   $("panelCerrar").onclick = () => $("panel").hidden = true;
 
-  $("bSonido").onclick = () => enviar({ t:"sound" });
+  document.querySelectorAll("[data-sonido]").forEach(b => b.onclick = () => enviar({ t:"sound", v:b.dataset.sonido }));
+  function actualizarBtnTiempo(){ $("bTiempo").textContent = mostrarTiempo ? "Ocultar el tiempo (volver a ??)" : "Mostrar el tiempo a todos"; }
+  $("bTiempo").onclick = () => {
+    if (!cli || !cli.connected) return estado("Sin conexión con el servidor de avisos, intenta de nuevo en unos segundos", true);
+    estado("Enviando...");
+    controlaTiempo = true; pubEstado(!mostrarTiempo, err => err ? estado("No se pudo enviar (" + err.message + ")", true) : estado("Listo \u2713"));
+  };
+  // El broker publico no guarda mensajes: esta pestaña re-emite el estado para quien entre despues
+  let controlaTiempo = false;
+  function pubEstado(show = mostrarTiempo, cb){ if (cli && cli.connected) cli.publish(ESTADO, JSON.stringify({ show }), { qos: 0 }, cb); }
+  setInterval(() => { if (controlaTiempo) pubEstado(); }, 8000);
+  actualizarBtnTiempo();
   $("bTexto").onclick = () => { const v = $("msgInput").value.trim(); if (!v) return estado("Escribe algo primero", true); enviar({ t:"text", v:v.slice(0,100) }); $("msgInput").value = ""; };
   $("bImg").onclick = async () => {
     const f = $("imgFile").files[0], u = $("imgUrl").value.trim();
