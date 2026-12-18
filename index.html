@@ -176,7 +176,7 @@
   }
 
   // ===== Panel de administrador + avisos en tiempo real (via ntfy.sh) =====
-  const TOPIC = "ppg-0195a537e06aec38", ME = Math.random().toString(36).slice(2), CODIGO = "0974", DUR = 5000;
+  const TOPIC = "ppg-dfeb018dcf2958bbcbe9", ME = Math.random().toString(36).slice(2), CODIGO = "0974", DUR = 5000;
   const $ = id => document.getElementById(id);
 
   // Audio: los navegadores exigen un gesto del usuario, se activa en el primer toque/tecla
@@ -226,9 +226,9 @@
       let r;
       if (archivo) { h.Filename = "img." + (archivo.type.split("/")[1] || "png"); r = await fetch("https://ntfy.sh/" + TOPIC, { method:"PUT", headers:h, body:archivo }); }
       else r = await fetch("https://ntfy.sh/" + TOPIC, { method:"POST", body:h.Message });
-      if (!r.ok) throw new Error(r.status);
+      if (!r.ok) throw new Error("HTTP " + r.status);
       estado("Enviado \u2713");
-    } catch(e) { estado("No se pudo enviar", true); }
+    } catch(e) { estado("No se pudo enviar (" + (e && e.message ? e.message : "error de red") + ")", true); }
   }
   function reducir(file){
     return new Promise((ok, fail) => {
