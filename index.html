@@ -3,70 +3,77 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Papita Peru Game</title>
+<title>Papita Peru Games</title>
 <style>
-  :root { --rojo:#d91e2a; --rojo-osc:#8f0f18; --blanco:#fff; }
+  :root { --rojo:#e01b2b; --rojo-osc:#7d0b14; --fondo:#0b0708; }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body {
-    min-height:100vh; font-family:"Segoe UI",system-ui,sans-serif; color:var(--blanco);
-    background:radial-gradient(circle at 50% 0%, #e32a36 0%, var(--rojo-osc) 60%, #4a070c 100%);
-    display:flex; flex-direction:column; align-items:center; padding:48px 20px;
+  html, body { height:100%; overflow:hidden; }
+  body { font-family:"Segoe UI",system-ui,sans-serif; color:#fff; background:var(--fondo); display:flex; flex-direction:column; height:100dvh; }
+
+  /* ---- Barra superior ---- */
+  header { position:relative; z-index:20; display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px; padding:10px 18px;
+    background:linear-gradient(180deg,#171012,#0d090a); border-bottom:2px solid var(--rojo); box-shadow:0 0 24px rgba(224,27,43,.45); }
+  .logo { height:58px; width:auto; }
+  .titulo { flex:1; min-width:200px; }
+  .titulo h1 { font-size:clamp(.95rem,2.2vw,1.45rem); font-weight:900; text-transform:uppercase; letter-spacing:.5px; text-shadow:0 0 14px rgba(224,27,43,.8); }
+  .titulo p { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:.75rem; text-transform:uppercase; color:#bbb; margin-top:3px; }
+  .badge { background:var(--rojo); color:#fff; font-weight:900; border-radius:4px; padding:1px 8px; }
+  .timer { display:flex; align-items:center; gap:10px; }
+  .timer > p { font-size:.65rem; letter-spacing:2px; text-transform:uppercase; color:#bbb; text-align:right; }
+  .boxes { display:flex; gap:6px; }
+  .box { width:52px; text-align:center; background:#000; border:1px solid var(--rojo-osc); border-radius:6px; padding:3px 0; }
+  .box b { display:block; font-size:1.15rem; font-variant-numeric:tabular-nums; }
+  .box small { display:block; font-size:.55rem; text-transform:uppercase; color:var(--rojo); font-weight:800; }
+  #fin { display:none; font-weight:800; }
+  #buscar { width:150px; background:#1b1416; border:1px solid #3a2a2d; border-radius:6px; color:#fff; padding:8px 10px; font-size:.85rem; }
+  #buscar:focus { outline:2px solid var(--rojo); }
+
+  /* ---- Mapa ---- */
+  #mapa { position:relative; flex:1; overflow:hidden; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none;
+    background:radial-gradient(ellipse at 10% 100%, rgba(150,12,24,.55), transparent 45%),
+      radial-gradient(ellipse at 90% 100%, rgba(150,12,24,.55), transparent 45%),
+      radial-gradient(ellipse at 50% 40%, #241013 0%, var(--fondo) 75%); }
+  #mapa.arrastrando { cursor:grabbing; }
+  #mundo { position:absolute; left:0; top:0; transform-origin:0 0; }
+  .bloque { position:absolute; transform:rotate(45deg); background:#110b0c; border:3px solid #4a1a20;
+    box-shadow:0 0 0 10px #0d0809, 0 0 0 12px #6e1520, 0 0 50px 12px rgba(224,27,43,.22); }
+  .rombo, .rombo::before, .rombo > span { clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); }
+  .rombo { position:absolute; width:94px; height:94px; border:0; cursor:pointer; background:#5c1a22; color:#fff; font-family:inherit; -webkit-tap-highlight-color:transparent; }
+  .rombo::before { content:""; position:absolute; inset:2px; background:radial-gradient(circle,#171112 40%,#060405); }
+  .rombo > span { position:absolute; inset:2px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .rombo .num { font-size:19px; font-weight:800; }
+  .rombo:hover, .rombo:focus-visible, .rombo.hallado { background:var(--rojo); outline:0; }
+  .rombo:hover::before, .rombo:focus-visible::before { background:radial-gradient(circle,#3a0d13 30%,#12070a); }
+  .rombo.revelado { background:#ff3344; }
+  .rombo.revelado::before { background:radial-gradient(circle at 50% 35%,#ff5a66,#a3101d 55%,#3d060b); }
+  .rombo.revelado > span { justify-content:flex-start; animation:aparecer .45s ease-out; }
+  .rombo img { height:54px; margin-top:8px; filter:brightness(0); pointer-events:none; }
+  .rombo .nombre { font-size:11px; font-weight:900; background:#000; padding:0 7px; border-radius:2px; margin-top:-3px; }
+  .rombo.hallado { animation:latido .6s ease-in-out 4; }
+  @keyframes aparecer { from { opacity:0; transform:scale(.6); } to { opacity:1; transform:scale(1); } }
+  @keyframes latido { 50% { transform:scale(1.18); } }
+  .codigo-btn { position:absolute; transform:translateX(-50%); background:#000; color:#fff; border:2px solid var(--rojo-osc); border-radius:8px;
+    padding:10px 26px; font-weight:800; letter-spacing:3px; text-transform:uppercase; cursor:pointer; }
+  .codigo-btn:hover { border-color:var(--rojo); }
+
+  /* ---- Controles fijos ---- */
+  .zoom { position:fixed; right:14px; bottom:14px; z-index:50; display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+  .zoom button { min-width:40px; height:40px; padding:0 10px; background:#161012; color:#fff; border:1px solid #4a2a2f; border-radius:6px; font-size:1.3rem; cursor:pointer; }
+  .zoom button#zReset { font-size:.85rem; }
+  .zoom button:hover { border-color:var(--rojo); background:#2a0d12; }
+  .marca-discord { position:fixed; left:14px; bottom:14px; z-index:50; width:clamp(70px,10vw,110px); line-height:0; transition:transform .2s; }
+  .marca-discord img { width:100%; height:auto; filter:drop-shadow(0 4px 10px rgba(0,0,0,.6)); }
+  .marca-discord:hover { transform:scale(1.08); }
+  @media (max-width:640px) {
+    header { padding:8px 10px; gap:8px; }
+    .logo { height:42px; }
+    .titulo { min-width:0; }
+    .timer > p { display:none; }
+    .box { width:44px; }
+    #buscar { width:110px; }
   }
-  h1 { font-size:clamp(2.2rem,7vw,4.5rem); font-weight:900; letter-spacing:2px; text-transform:uppercase; text-align:center; text-shadow:0 4px 0 rgba(0,0,0,.25); }
-  h1 span { background:var(--blanco); color:var(--rojo); padding:0 .25em; border-radius:10px; display:inline-block; transform:rotate(-2deg); }
-  .logo { display:block; width:min(560px,86vw); height:auto; filter:drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
-  .sub { margin-top:10px; opacity:.9; letter-spacing:4px; text-transform:uppercase; font-size:.9rem; }
 
-  .timer { margin-top:40px; text-align:center; }
-  .timer p { margin-bottom:14px; letter-spacing:3px; text-transform:uppercase; font-size:.85rem; }
-  .boxes { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
-  .box { background:var(--blanco); color:var(--rojo); border-radius:14px; width:90px; padding:14px 0; box-shadow:0 8px 20px rgba(0,0,0,.3); }
-  .box b { display:block; font-size:2.4rem; font-variant-numeric:tabular-nums; }
-  .box small { font-size:.7rem; letter-spacing:2px; text-transform:uppercase; color:#555; }
-  #fin { font-size:1.6rem; font-weight:800; display:none; }
-
-  h2 { margin:60px 0 24px; letter-spacing:4px; text-transform:uppercase; }
-  .cards { display:flex; gap:40px; flex-wrap:wrap; justify-content:center; }
-
-  .card { width:240px; height:400px; perspective:1000px; cursor:pointer; background:none; border:0; }
-  .inner { position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform .9s cubic-bezier(.4,.2,.2,1); }
-  .card.flipped .inner { transform:rotateY(180deg); }
-  .card:hover:not(.flipped) .inner { transform:rotateY(8deg) translateY(-6px); }
-  .face { position:absolute; inset:0; border-radius:18px; backface-visibility:hidden; -webkit-backface-visibility:hidden;
-    display:flex; align-items:center; justify-content:center; box-shadow:0 12px 30px rgba(0,0,0,.4); }
-  .back-face { /* parte de atrás: lo que se ve al inicio */
-    background:repeating-linear-gradient(45deg,var(--blanco) 0 14px,#f3d5d7 14px 28px);
-    border:8px solid var(--blanco); }
-  .back-face::after { content:attr(data-num); width:90px; height:90px; border-radius:50%; background:var(--rojo); color:var(--blanco);
-    font-size:3.4rem; font-weight:900; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 6px var(--blanco); }
-  .front-face { transform:rotateY(180deg); background:var(--blanco); color:var(--rojo); border:8px solid var(--rojo);
-    font-size:1.6rem; font-weight:900; text-align:center; padding:14px; word-break:break-word; flex-direction:column; gap:10px; }
-  .kick-btn { display:inline-flex; align-items:center; gap:8px; background:#53fc18; color:#000; font-size:.95rem; font-weight:900; letter-spacing:1px;
-    text-decoration:none; padding:8px 18px; border-radius:10px; box-shadow:0 4px 0 #2e9a0b; transition:transform .15s; }
-  .kick-btn:hover { transform:translateY(-2px); }
-  .front-face img { height:255px; filter:drop-shadow(0 6px 6px rgba(0,0,0,.35)); }
-
-  .card.admin { cursor:default; }
-  .card.admin .front-face { transform:none; }
-  .card.admin:hover .inner { transform:none; }
-  .players { max-width:1200px; gap:22px; }
-  .card.small { width:150px; height:260px; }
-  .card.small .face { border-radius:14px; }
-  .card.small .back-face { border-width:6px; }
-  .card.small .back-face::after { width:62px; height:62px; font-size:1.9rem; box-shadow:0 0 0 4px var(--blanco); }
-  .card.small .front-face { border-width:6px; font-size:1.2rem; padding:8px; }
-  .card.small .front-face img { height:170px; }
-  .card.small .front-face img.silueta { filter:brightness(0); }
-
-  .marca-discord { position:fixed; right:16px; bottom:16px; z-index:50; width:clamp(70px,14vw,120px); line-height:0; transition:transform .2s; }
-  .marca-discord img { width:100%; height:auto; filter:drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
-  .marca-discord:hover { transform:scale(1.1) rotate(-3deg); }
-  body { padding-bottom:150px; }
-
-  /* ---- Boton de codigo, panel de admin y avisos en pantalla ---- */
-  .codigo-btn { align-self:flex-start; margin-top:60px; background:rgba(0,0,0,.55); color:#fff; border:2px solid rgba(255,255,255,.5);
-    border-radius:10px; padding:10px 18px; font-weight:800; letter-spacing:2px; text-transform:uppercase; cursor:pointer; font-size:.8rem; }
-  .codigo-btn:hover { background:rgba(0,0,0,.8); }
+  /* ---- Panel de admin y avisos en pantalla ---- */
   .modal { position:fixed; inset:0; z-index:100; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; padding:16px; }
   .modal[hidden] { display:none; }
   .modal-box { background:#fff; color:#222; border-radius:16px; padding:24px; width:min(420px,100%); max-height:90vh; overflow:auto; box-shadow:0 20px 50px rgba(0,0,0,.5); }
@@ -87,34 +94,35 @@
   #aviso img { max-width:90vw; max-height:85vh; border-radius:12px; box-shadow:0 0 40px rgba(0,0,0,.8); animation:pop .4s ease-out; }
   @keyframes pop { from { transform:scale(.3); opacity:0; } to { transform:scale(1); opacity:1; } }
 
-  footer { margin-top:70px; opacity:.7; font-size:.8rem; }
 </style>
 </head>
 <body>
-  <h1><img class="logo" src="img/logo.png" alt="Papita Peru Games"></h1>
-  <div class="sub">Evento de Minecraft</div>
-
-  <div class="timer">
-    <p>Tiempo restante</p>
-    <div class="boxes" id="boxes">
-      <div class="box"><b id="d">??</b><small>Días</small></div>
-      <div class="box"><b id="h">??</b><small>Horas</small></div>
-      <div class="box"><b id="m">??</b><small>Minutos</small></div>
-      <div class="box"><b id="s">??</b><small>Segundos</small></div>
+  <header>
+    <img class="logo" src="img/logo.png" alt="Papita Peru Games">
+    <div class="titulo">
+      <h1>Papita Peru Games: Revelación de jugadores</h1>
+      <p>Evento de Minecraft · 100 jugadores invitados <span class="badge">Revelados: <span id="revelados">0</span> / 100</span></p>
     </div>
-    <div id="fin">¡Terminó el evento!</div>
-  </div>
+    <div class="timer">
+      <p>Tiempo<br>restante</p>
+      <div class="boxes" id="boxes">
+        <div class="box"><b id="d">??</b><small>Días</small></div>
+        <div class="box"><b id="h">??</b><small>Hrs</small></div>
+        <div class="box"><b id="m">??</b><small>Min</small></div>
+        <div class="box"><b id="s">??</b><small>Seg</small></div>
+      </div>
+      <div id="fin">¡Terminó el evento!</div>
+    </div>
+    <input id="buscar" type="text" inputmode="numeric" maxlength="3" placeholder="Buscar número" aria-label="Buscar número de jugador">
+  </header>
 
-  <h2>Administradores</h2>
-  <div class="cards">
-    <div class="card admin"><div class="inner">
-      <div class="face front-face"><img src="img/elite0974.png" alt="Skin de Elite0974">Elite0974<a class="kick-btn" href="https://kick.com/elite0974" target="_blank" rel="noopener" aria-label="Canal de Kick de elite0974"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#000" d="M3 2h6v6h2V5h2V2h8v7h-2v2h-2v2h2v2h2v7h-8v-3h-2v-3H9v6H3z"/></svg>KICK</a></div></div></div>
-    <div class="card admin"><div class="inner">
-      <div class="face front-face"><img src="img/Papita21XD.png" alt="Skin de Papita21XD">Papita21XD<a class="kick-btn" href="https://kick.com/papita21xd" target="_blank" rel="noopener" aria-label="Canal de Kick de papita21xd"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#000" d="M3 2h6v6h2V5h2V2h8v7h-2v2h-2v2h2v2h2v7h-8v-3h-2v-3H9v6H3z"/></svg>KICK</a></div></div></div>
-  </div>
+  <main id="mapa"><div id="mundo"></div></main>
 
-  <h2>Jugadores</h2>
-  <div class="cards players" id="players"></div>
+  <div class="zoom">
+    <button id="zMas" type="button" aria-label="Acercar">+</button>
+    <button id="zMenos" type="button" aria-label="Alejar">−</button>
+    <button id="zReset" type="button">Reset</button>
+  </div>
 
   <div class="modal" id="modalCodigo" hidden><div class="modal-box">
     <h3>Solo administradores</h3>
@@ -149,9 +157,6 @@
 
   <a class="marca-discord" href="https://discord.gg/cUS42QjPN6" target="_blank" rel="noopener" aria-label="Únete al Discord" title="Únete al Discord"><img src="img/marca.png" alt="PST Studios - Discord"></a>
 
-  <footer>Papita Peru Game</footer>
-  <button class="codigo-btn" id="codigoBtn" type="button">Código</button>
-
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.18.0/dist/mqtt.min.js"></script>
 <script>
   // Meta: fecha de fin del cronometro (hora de Peru, UTC-5). Cambia la fecha si es necesario.
@@ -171,17 +176,140 @@
   }
   tick(); setInterval(tick, 250);
 
-  // 100 cartas de jugadores: al hacer click se revela una silueta negra y un nombre oculto
-  const players = document.getElementById("players");
-  for (let i = 1; i <= 100; i++) {
-    const c = document.createElement("button");
-    c.className = "card small";
-    c.setAttribute("aria-label", "Revelar jugador " + i);
-    c.innerHTML = '<div class="inner"><div class="face back-face" data-num="' + i + '"></div>' +
-      '<div class="face front-face"><img class="silueta" src="img/incognito.png" alt="Jugador oculto">¿¿??</div></div>';
-    c.addEventListener("click", () => c.classList.toggle("flipped"));
-    players.appendChild(c);
+  // ===== Mapa de rombos: 4 bloques de 5x5 = 100 jugadores =====
+  const mapa = document.getElementById("mapa"), mundo = document.getElementById("mundo");
+  const D = 100, MARGEN = 70;                       // D = diagonal de cada rombo
+  const CENTROS = [[2.5, 4.9], [5.7, 2.5], [8.9, 4.9], [12.1, 2.5]].map(([x, y]) => [x * D + MARGEN, y * D + MARGEN]);
+  const ANCHO = 14.6 * D + MARGEN * 2, ALTO = 7.4 * D + MARGEN * 2 + 90;
+  mundo.style.width = ANCHO + "px"; mundo.style.height = ALTO + "px";
+
+  let numero = 0, revelados = 0;
+  const rombos = [];
+  for (const [cx, cy] of CENTROS) {
+    const fondo = document.createElement("div"), lado = 5 * D / Math.SQRT2 + 6;
+    fondo.className = "bloque";
+    Object.assign(fondo.style, { width:lado+"px", height:lado+"px", left:(cx-lado/2)+"px", top:(cy-lado/2)+"px" });
+    mundo.appendChild(fondo);
   }
+  for (const [cx, cy] of CENTROS) {
+    [1,2,3,4,5,4,3,2,1].forEach((cuantos, fila) => {      // numeracion por filas, como en la imagen
+      for (let i = 0; i < cuantos; i++) {
+        const n = ++numero, txt = String(n).padStart(3, "0");
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "rombo"; b.setAttribute("aria-label", "Jugador " + n);
+        b.x = cx + (i - (cuantos - 1) / 2) * D; b.y = cy + (fila - 4) * D / 2;
+        b.style.left = (b.x - 47) + "px"; b.style.top = (b.y - 47) + "px";
+        const oculto = '<span><span class="num">' + txt + '</span></span>';
+        b.innerHTML = oculto;
+        b.onclick = () => {
+          const ver = b.classList.toggle("revelado");
+          b.innerHTML = ver ? '<span><img src="img/incognito.png" alt="" draggable="false"><span class="nombre">¿¿??</span></span>' : oculto;
+          revelados += ver ? 1 : -1;
+          document.getElementById("revelados").textContent = revelados;
+        };
+        mundo.appendChild(b); rombos.push(b);
+      }
+    });
+  }
+  const codigo = document.createElement("button");
+  codigo.id = "codigoBtn"; codigo.type = "button"; codigo.className = "codigo-btn"; codigo.textContent = "Código";
+  codigo.style.left = ANCHO / 2 + "px"; codigo.style.top = (ALTO - 80) + "px";
+  mundo.appendChild(codigo);                              // abajo de todo del mapa
+
+  // ----- Camara: zoom y desplazamiento -----
+  const cam = { x:0, y:0, z:1 };
+  let anim = 0, intro = 0, tocado = false;
+  const escalaTotal = () => Math.min(mapa.clientWidth / ANCHO, mapa.clientHeight / ALTO);
+  const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
+  function pintar(){
+    cam.z = limitar(cam.z, escalaTotal() * .8, 3);
+    const w = mapa.clientWidth, h = mapa.clientHeight;
+    cam.x = limitar(cam.x, w / 2 - ANCHO * cam.z, w / 2);  // el mapa nunca se pierde de vista
+    cam.y = limitar(cam.y, h / 2 - ALTO * cam.z, h / 2);
+    mundo.style.transform = "translate(" + cam.x + "px," + cam.y + "px) scale(" + cam.z + ")";
+  }
+  function detener(){ tocado = true; clearTimeout(intro); cancelAnimationFrame(anim); }
+  const vista = (mx, my, z) => ({ z, x: mapa.clientWidth / 2 - mx * z, y: mapa.clientHeight / 2 - my * z });
+  const vistaTotal = () => vista(ANCHO / 2, ALTO / 2, escalaTotal());
+  function animar(dest, ms){
+    cancelAnimationFrame(anim);
+    const de = { ...cam }, t0 = performance.now();
+    const paso = t => {
+      const k = limitar((t - t0) / ms, 0, 1), e = k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3) / 2;
+      for (const p of ["x","y","z"]) cam[p] = de[p] + (dest[p] - de[p]) * e;
+      pintar(); if (k < 1) anim = requestAnimationFrame(paso);
+    };
+    anim = requestAnimationFrame(paso);
+  }
+  function zoomEn(px, py, factor){                        // zoom hacia el punto (px,py) de la pantalla
+    const z = limitar(cam.z * factor, escalaTotal() * .8, 3), k = z / cam.z;
+    cam.x = px - (px - cam.x) * k; cam.y = py - (py - cam.y) * k; cam.z = z; pintar();
+  }
+  const punto = e => { const r = mapa.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+
+  mapa.addEventListener("wheel", e => {
+    e.preventDefault(); detener();
+    const u = e.deltaMode === 1 ? 16 : 1;
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { cam.x -= (e.deltaX || e.deltaY) * u; pintar(); return; }
+    zoomEn(...punto(e), Math.exp(-e.deltaY * u * (e.ctrlKey ? .01 : .0015)));
+  }, { passive:false });
+
+  // arrastrar con mouse o dedo; pellizcar con dos dedos
+  const dedos = new Map();
+  let recorrido = 0;
+  mapa.addEventListener("pointerdown", e => {
+    if (e.button > 0) return;
+    detener(); if (!dedos.size) recorrido = 0;
+    dedos.set(e.pointerId, punto(e));
+  });
+  addEventListener("pointermove", e => {
+    const antes = dedos.get(e.pointerId); if (!antes) return;
+    const ahora = punto(e), otro = [...dedos].find(([id]) => id !== e.pointerId);
+    recorrido += Math.hypot(ahora[0] - antes[0], ahora[1] - antes[1]);
+    if (otro) {
+      const [ox, oy] = otro[1];
+      const d0 = Math.hypot(antes[0] - ox, antes[1] - oy), d1 = Math.hypot(ahora[0] - ox, ahora[1] - oy);
+      cam.x += (ahora[0] - antes[0]) / 2; cam.y += (ahora[1] - antes[1]) / 2;
+      recorrido += 10;
+      if (d0 > 0) zoomEn((ahora[0] + ox) / 2, (ahora[1] + oy) / 2, d1 / d0);
+    } else { cam.x += ahora[0] - antes[0]; cam.y += ahora[1] - antes[1]; }
+    dedos.set(e.pointerId, ahora);
+    if (recorrido > 6) mapa.classList.add("arrastrando");
+    pintar();
+  });
+  const soltar = e => { dedos.delete(e.pointerId); if (!dedos.size) mapa.classList.remove("arrastrando"); };
+  addEventListener("pointerup", soltar); addEventListener("pointercancel", soltar);
+  // si fue un arrastre, no contar como click
+  mapa.addEventListener("click", e => { if (recorrido > 6 && e.detail) { e.stopPropagation(); e.preventDefault(); } }, true);
+  mapa.addEventListener("scroll", () => { mapa.scrollLeft = 0; mapa.scrollTop = 0; });
+
+  const centro = () => [mapa.clientWidth / 2, mapa.clientHeight / 2];
+  document.getElementById("zMas").onclick = () => { detener(); zoomEn(...centro(), 1.35); };
+  document.getElementById("zMenos").onclick = () => { detener(); zoomEn(...centro(), 1 / 1.35); };
+  document.getElementById("zReset").onclick = () => { detener(); animar(vistaTotal(), 600); };
+  addEventListener("keydown", e => {
+    if (e.target.closest("input") || !document.getElementById("panel").hidden || !document.getElementById("modalCodigo").hidden) return;
+    const mover = { ArrowLeft:[80,0], ArrowRight:[-80,0], ArrowUp:[0,80], ArrowDown:[0,-80] }[e.key];
+    if (mover) { detener(); cam.x += mover[0]; cam.y += mover[1]; pintar(); }
+    else if (e.key === "+" || e.key === "=") { detener(); zoomEn(...centro(), 1.35); }
+    else if (e.key === "-") { detener(); zoomEn(...centro(), 1 / 1.35); }
+  });
+
+  document.getElementById("buscar").addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    const b = rombos[parseInt(e.target.value, 10) - 1];
+    if (!b) { e.target.value = ""; e.target.placeholder = "Del 1 al 100"; return; }
+    detener(); e.target.blur();
+    animar(vista(b.x, b.y, 1.5), 700);
+    rombos.forEach(r => r.classList.remove("hallado")); void b.offsetWidth; b.classList.add("hallado");
+    setTimeout(() => b.classList.remove("hallado"), 2600);
+  });
+
+  // Al abrir: se ve todo y despues se acerca solo para recorrerlo
+  const vistaComoda = () => vista(ANCHO / 2, ALTO / 2, limitar(Math.max(escalaTotal() * 1.7, mapa.clientWidth < 640 ? .7 : 1), 0, 1.3));
+  Object.assign(cam, vistaTotal()); pintar();
+  intro = setTimeout(() => animar(vistaComoda(), 1800), 1500);
+  addEventListener("resize", () => { if (!tocado) Object.assign(cam, vistaTotal()); pintar(); });
 
   // ===== Panel de administrador + avisos en tiempo real (via MQTT) =====
   const TOPIC = "ppg-e32a72f4931255cbef97/avisos", ME = Math.random().toString(36).slice(2), CODIGO = "pst0974", DUR = 5000, ESTADO = TOPIC.replace("/avisos", "/estado");
