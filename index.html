@@ -47,8 +47,11 @@
   .rombo.revelado { background:#ff3344; }
   .rombo.revelado::before { background:radial-gradient(circle at 50% 35%,#ff5a66,#a3101d 55%,#3d060b); }
   .rombo.revelado > span { justify-content:flex-start; animation:aparecer .45s ease-out; }
-  .rombo img { height:54px; margin-top:8px; filter:brightness(0); pointer-events:none; }
-  .rombo .nombre { font-size:11px; font-weight:900; background:#000; padding:0 7px; border-radius:2px; margin-top:-3px; }
+  .rombo img { position:absolute; top:5px; left:50%; transform:translateX(-50%); height:46px; width:auto; max-width:none; pointer-events:none; }
+  .rombo .nombre { position:absolute; top:49px; left:50%; transform:translateX(-50%); font-size:10px; line-height:13px; font-weight:900; background:#000; padding:0 5px; border-radius:2px; white-space:nowrap; }
+  .rombo .kick { position:absolute; top:64px; left:50%; transform:translateX(-50%); font-size:7px; line-height:11px; font-weight:900; color:#000; background:#53fc18; padding:0 4px; border-radius:2px; white-space:nowrap; }
+  .rombo .kick:hover { background:#fff; }
+  .rombo.vacio { cursor:inherit; background:#2c1216; opacity:.55; pointer-events:none; }
   .rombo.hallado { animation:latido .6s ease-in-out 4; }
   @keyframes aparecer { from { opacity:0; transform:scale(.6); } to { opacity:1; transform:scale(1); } }
   @keyframes latido { 50% { transform:scale(1.18); } }
@@ -101,7 +104,7 @@
     <img class="logo" src="img/logo.png" alt="Papita Peru Games">
     <div class="titulo">
       <h1>Papita Peru Games: Revelación de jugadores</h1>
-      <p>Evento de Minecraft · 100 jugadores invitados <span class="badge">Revelados: <span id="revelados">0</span> / 100</span></p>
+      <p>Evento de Minecraft · 115 jugadores invitados <span class="badge">Revelados: <span id="revelados">0</span> / 115</span></p>
     </div>
     <div class="timer">
       <p>Tiempo<br>restante</p>
@@ -176,41 +179,59 @@
   }
   tick(); setInterval(tick, 250);
 
-  // ===== Mapa de rombos: 4 bloques de 5x5 = 100 jugadores =====
+  // ===== Mapa: dos rombos grandes unidos por la punta del medio = 115 jugadores =====
   const mapa = document.getElementById("mapa"), mundo = document.getElementById("mundo");
-  const D = 100, MARGEN = 70;                       // D = diagonal de cada rombo
-  const CENTROS = [[2.5, 4.9], [5.7, 2.5], [8.9, 4.9], [12.1, 2.5]].map(([x, y]) => [x * D + MARGEN, y * D + MARGEN]);
-  const ANCHO = 14.6 * D + MARGEN * 2, ALTO = 7.4 * D + MARGEN * 2 + 90;
+  const D = 100, MARGEN = 70, TOTAL = 115;          // D = diagonal de cada rombo
+  const CENTROS = [[4, 4], [11, 4]].map(([x, y]) => [x * D + MARGEN, y * D + MARGEN]);
+  const ANCHO = 15 * D + MARGEN * 2, ALTO = 8 * D + MARGEN * 2 + 90;
   mundo.style.width = ANCHO + "px"; mundo.style.height = ALTO + "px";
+
+  // PRUEBA: cuentas repartidas "al azar" (igual para todos los visitantes). Cambiar por los jugadores reales.
+  const PRUEBA = [
+    { nombre:"Elite0974",  kick:"elite0974",  img:"img/busto-elite.png" },
+    { nombre:"Papita21XD", kick:"papita21xd", img:"img/busto-papita.png" }
+  ];
+  const jugadorDe = n => PRUEBA[(Math.imul(n, 2654435761) >>> 16) & 1];
 
   let numero = 0, revelados = 0;
   const rombos = [];
   for (const [cx, cy] of CENTROS) {
-    const fondo = document.createElement("div"), lado = 5 * D / Math.SQRT2 + 6;
+    const fondo = document.createElement("div"), lado = 8 * D / Math.SQRT2 + 6;
     fondo.className = "bloque";
     Object.assign(fondo.style, { width:lado+"px", height:lado+"px", left:(cx-lado/2)+"px", top:(cy-lado/2)+"px" });
     mundo.appendChild(fondo);
   }
-  for (const [cx, cy] of CENTROS) {
-    [1,2,3,4,5,4,3,2,1].forEach((cuantos, fila) => {      // numeracion por filas, como en la imagen
+  function crearRombo(x, y, clase){
+    const e = document.createElement(clase === "rombo" ? "button" : "div");
+    e.className = clase; e.x = x; e.y = y;
+    e.style.left = (x - 47) + "px"; e.style.top = (y - 47) + "px";
+    mundo.appendChild(e); return e;
+  }
+  CENTROS.forEach(([cx, cy], lado) => {
+    [1,2,3,4,5,6,7,8,7,6,5,4,3,2,1].forEach((cuantos, fila) => {     // numeracion por filas
       for (let i = 0; i < cuantos; i++) {
-        const n = ++numero, txt = String(n).padStart(3, "0");
-        const b = document.createElement("button");
-        b.type = "button"; b.className = "rombo"; b.setAttribute("aria-label", "Jugador " + n);
-        b.x = cx + (i - (cuantos - 1) / 2) * D; b.y = cy + (fila - 4) * D / 2;
-        b.style.left = (b.x - 47) + "px"; b.style.top = (b.y - 47) + "px";
+        const x = cx + (i - (cuantos - 1) / 2) * D, y = cy + (fila - 7) * D / 2;
+        if (lado === 1 && fila === 7 && i === 0) continue;            // el del medio se comparte
+        if (fila < 2 || fila > 12) { crearRombo(x, y, "rombo vacio"); continue; }  // puntas decorativas
+        const n = ++numero, txt = String(n).padStart(3, "0"), j = jugadorDe(n);
+        const b = crearRombo(x, y, "rombo");
+        b.type = "button"; b.setAttribute("aria-label", "Jugador " + n);
         const oculto = '<span><span class="num">' + txt + '</span></span>';
+        const visible = '<span><img src="' + j.img + '" alt="" draggable="false"><span class="nombre">' + j.nombre +
+          '</span><span class="kick" title="Abrir kick.com/' + j.kick + '">/' + j.kick + '</span></span>';
         b.innerHTML = oculto;
-        b.onclick = () => {
+        b.onclick = e => {
+          if (e.target.classList.contains("kick")) { window.open("https://kick.com/" + j.kick, "_blank", "noopener"); return; }
           const ver = b.classList.toggle("revelado");
-          b.innerHTML = ver ? '<span><img src="img/incognito.png" alt="" draggable="false"><span class="nombre">¿¿??</span></span>' : oculto;
+          b.innerHTML = ver ? visible : oculto;
+          b.setAttribute("aria-label", "Jugador " + n + (ver ? ": " + j.nombre : ""));
           revelados += ver ? 1 : -1;
           document.getElementById("revelados").textContent = revelados;
         };
-        mundo.appendChild(b); rombos.push(b);
+        rombos.push(b);
       }
     });
-  }
+  });
   const codigo = document.createElement("button");
   codigo.id = "codigoBtn"; codigo.type = "button"; codigo.className = "codigo-btn"; codigo.textContent = "Código";
   codigo.style.left = ANCHO / 2 + "px"; codigo.style.top = (ALTO - 80) + "px";
@@ -298,7 +319,7 @@
   document.getElementById("buscar").addEventListener("keydown", e => {
     if (e.key !== "Enter") return;
     const b = rombos[parseInt(e.target.value, 10) - 1];
-    if (!b) { e.target.value = ""; e.target.placeholder = "Del 1 al 100"; return; }
+    if (!b) { e.target.value = ""; e.target.placeholder = "Del 1 al " + TOTAL; return; }
     detener(); e.target.blur();
     animar(vista(b.x, b.y, 1.5), 700);
     rombos.forEach(r => r.classList.remove("hallado")); void b.offsetWidth; b.classList.add("hallado");
