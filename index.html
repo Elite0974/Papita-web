@@ -53,7 +53,6 @@
   .kick svg { width:70%; height:70%; fill:#000; pointer-events:none; }
   .rombo .kick { position:absolute; top:64px; left:50%; transform:translateX(-50%); width:17px; height:17px; border-radius:3px; }
   .kick:hover { background:#fff; }
-  .rombo.vacio { cursor:inherit; background:#2c1216; opacity:.55; pointer-events:none; }
   .rombo.hallado { animation:latido .6s ease-in-out 4; }
   @keyframes aparecer { from { opacity:0; transform:scale(.6); } to { opacity:1; transform:scale(1); } }
   @keyframes latido { 50% { transform:scale(1.18); } }
@@ -227,11 +226,13 @@
   }
   tick(); setInterval(tick, 250);
 
-  // ===== Mapa: 4 rombos (arriba, izquierda, derecha, abajo) = 115 jugadores =====
+  // ===== Mapa: 4 rombos de distinto tamaño en cruz = 115 jugadores =====
   const mapa = document.getElementById("mapa"), mundo = document.getElementById("mundo");
   const D = 100, MARGEN = 70, TOTAL = 115;          // D = diagonal de cada rombo
-  const CENTROS = [[0, -1], [-1, 0], [1, 0], [0, 1]].map(([x, y]) => [(6.35 + x * 3.35) * D + MARGEN, (6.35 + y * 3.35) * D + MARGEN]);
-  const ANCHO = 12.7 * D + MARGEN * 2, ALTO = 12.7 * D + MARGEN * 2 + 90;
+  // lado de cada rombo (arriba, izquierda, derecha, abajo): 7² + 5² + 5² + 4² = 115, todos completos y simetricos
+  const LADOS = [7, 5, 5, 4];
+  const CENTROS = [[0, -3.675], [-2.675, 0], [2.675, 0], [0, 2.175]].map(([x, y]) => [(5.175 + x) * D + MARGEN, (7.175 + y) * D + MARGEN]);
+  const ANCHO = 10.35 * D + MARGEN * 2, ALTO = 11.35 * D + MARGEN * 2 + 90;
   mundo.style.width = ANCHO + "px"; mundo.style.height = ALTO + "px";
 
   // PRUEBA: cuentas repartidas "al azar" (igual para todos los visitantes). Cambiar por los jugadores reales.
@@ -251,23 +252,23 @@
   const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(_) {} };
   const vistos = new Set(leer("revelados", []));
   const rombos = [];
-  for (const [cx, cy] of CENTROS) {
-    const fondo = document.createElement("div"), lado = 6 * D / Math.SQRT2 + 6;
+  for (const [k, [cx, cy]] of CENTROS.entries()) {
+    const fondo = document.createElement("div"), lado = LADOS[k] * D / Math.SQRT2 + 6;
     fondo.className = "bloque";
     Object.assign(fondo.style, { width:lado+"px", height:lado+"px", left:(cx-lado/2)+"px", top:(cy-lado/2)+"px" });
     mundo.appendChild(fondo);
   }
   function crearRombo(x, y, clase){
-    const e = document.createElement(clase === "rombo" ? "button" : "div");
+    const e = document.createElement("button");
     e.className = clase; e.x = x; e.y = y;
     e.style.left = (x - 47) + "px"; e.style.top = (y - 47) + "px";
     mundo.appendChild(e); return e;
   }
   CENTROS.forEach(([cx, cy], lado) => {
-    [1,2,3,4,5,6,5,4,3,2,1].forEach((cuantos, fila) => {     // numeracion por filas
+    const k = LADOS[lado];
+    Array.from({ length: 2 * k - 1 }, (_, f) => k - Math.abs(f - (k - 1))).forEach((cuantos, fila) => {  // numeracion por filas
       for (let i = 0; i < cuantos; i++) {
-        const x = cx + (i - (cuantos - 1) / 2) * D, y = cy + (fila - 5) * D / 2;
-        if (fila < 2 || fila > 8 || (i === 2 && (fila === 4 || (fila === 6 && lado === 3)))) { crearRombo(x, y, "rombo vacio"); continue; }  // huecos decorativos
+        const x = cx + (i - (cuantos - 1) / 2) * D, y = cy + (fila - (k - 1)) * D / 2;
         const n = ++numero, txt = String(n).padStart(3, "0"), j = jugadorDe(n);
         const b = crearRombo(x, y, "rombo");
         b.type = "button"; b.setAttribute("aria-label", "Jugador " + n);
