@@ -53,7 +53,7 @@
   .kick svg { width:70%; height:70%; fill:#000; pointer-events:none; }
   .rombo .kick { position:absolute; top:64px; left:50%; transform:translateX(-50%); width:17px; height:17px; border-radius:3px; }
   .kick:hover { background:#fff; }
-  .emblema { position:absolute; width:190px; transform:translate(-50%,-50%); pointer-events:none; z-index:3; }
+  .emblema { position:absolute; width:166px; transform:translate(-50%,-50%); pointer-events:none; z-index:3; }
   .emblema img { display:block; width:100%; height:auto; filter:drop-shadow(0 0 18px rgba(224,27,43,.95)); }
   .rombo.hallado { animation:latido .6s ease-in-out 4; }
   @keyframes aparecer { from { opacity:0; transform:scale(.6); } to { opacity:1; transform:scale(1); } }
@@ -233,7 +233,7 @@
   const D = 100, MARGEN = 70, TOTAL = 144;          // D = diagonal de cada rombo
   // Cada bloque: [columna inicial, fila inicial, columnas, filas] en la grilla girada (36 jugadores cada uno)
   const BLOQUES = [[0, 0, 6, 6], [0, 6, 6, 6], [6, 0, 6, 6], [6, 6, 6, 6]];   // arriba, izquierda, derecha, abajo
-  const SEP = 1.7;                                   // cuanto se separa cada rombo del centro
+  const SEP = 1.4;                                    // cuanto se separa cada rombo del centro
   const ANCHO = (12 + 2 * SEP) * D + MARGEN * 2, ALTO = (12 + 2 * SEP) * D + MARGEN * 2 + 90;
   const posicion = (u, v) => [ANCHO / 2 + (u - v) * D / 2, MARGEN + D / 2 + (u + v + 2 * SEP) * D / 2];
   const hacia = ([u0, v0]) => [u0 ? SEP : -SEP, v0 ? SEP : -SEP];
