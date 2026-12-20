@@ -55,9 +55,7 @@
   .kick:hover { background:#fff; }
   .emblema { position:absolute; width:166px; transform:translate(-50%,-50%); pointer-events:none; z-index:3; }
   .franja { position:absolute; height:14px; transform-origin:0 50%; pointer-events:none; z-index:1;
-    background:#fff; filter:drop-shadow(0 0 8px rgba(255,255,255,.55)); }
-  .contorno { position:absolute; transform:translate(-50%,-50%) rotate(45deg); border:14px solid #fff; pointer-events:none; z-index:1;
-    box-shadow:0 0 14px rgba(255,255,255,.55), inset 0 0 14px rgba(255,255,255,.4); }
+    background:linear-gradient(90deg,#fff 65%,rgba(255,255,255,0)); filter:drop-shadow(0 0 8px rgba(255,255,255,.55)); }
   .emblema img { display:block; width:100%; height:auto; filter:drop-shadow(0 0 18px rgba(224,27,43,.95)); }
   .rombo.vibra { animation:temblar .12s linear 3; }
   .rombo.hallado { animation:latido .6s ease-in-out 4; }
@@ -309,17 +307,11 @@
   emblema.className = "emblema"; emblema.innerHTML = '<img src="img/logo.png" alt="" draggable="false">';
   const [ex, ey] = posicion(5.5, 5.5);              // centro del rombo grande
   emblema.style.left = ex + "px"; emblema.style.top = ey + "px";
-  // contorno blanco alrededor de todo el diseño; las franjas del logo llegan hasta el
-  const BORDE = ((6 + SEP) * D + 40) / Math.SQRT2;        // distancia del centro a cada lado del contorno
-  const contorno = document.createElement("div");
-  contorno.className = "contorno";
-  Object.assign(contorno.style, { left:ex + "px", top:ey + "px", width:(2 * BORDE + 14) + "px", height:(2 * BORDE + 14) + "px" });
-  mundo.appendChild(contorno);
   // franjas blancas por los pasillos entre rombos, que salen desde el logo
   [45, 135, 225, 315].forEach(angulo => {
     const f = document.createElement("div");
     f.className = "franja";
-    Object.assign(f.style, { left:ex + "px", top:ey + "px", width:BORDE + "px", transform:"translateY(-50%) rotate(" + angulo + "deg)" });
+    Object.assign(f.style, { left:ex + "px", top:ey + "px", width:(6 + SEP) * D / Math.SQRT2 + "px", transform:"translateY(-50%) rotate(" + angulo + "deg)" });
     mundo.appendChild(f);
   });
   mundo.appendChild(emblema);
