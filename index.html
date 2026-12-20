@@ -57,6 +57,7 @@
   .franja { position:absolute; height:14px; transform-origin:0 50%; pointer-events:none; z-index:1;
     background:linear-gradient(90deg,#fff 65%,rgba(255,255,255,0)); filter:drop-shadow(0 0 8px rgba(255,255,255,.55)); }
   .emblema img { display:block; width:100%; height:auto; filter:drop-shadow(0 0 18px rgba(224,27,43,.95)); }
+  .rombo.vibra { animation:temblar .12s linear 3; }
   .rombo.hallado { animation:latido .6s ease-in-out 4; }
   @keyframes aparecer { from { opacity:0; transform:scale(.6); } to { opacity:1; transform:scale(1); } }
   @keyframes latido { 50% { transform:scale(1.18); } }
@@ -241,22 +242,19 @@
   const hacia = ([u0, v0]) => [u0 ? SEP : -SEP, v0 ? SEP : -SEP];
   mundo.style.width = ANCHO + "px"; mundo.style.height = ALTO + "px";
 
-  // PRUEBA: cuentas repartidas "al azar" (igual para todos los visitantes). Cambiar por los jugadores reales.
-  const PRUEBA = [
-    { nombre:"Elite0974",  kick:"elite0974",  poses:"img/poses/elite" },
-    { nombre:"Papita21XD", kick:"papita21xd", poses:"img/poses/papita" }
-  ];
-  // cada numero tiene siempre el mismo jugador y la misma pose (1 a 6)
-  const jugadorDe = n => {
-    const j = PRUEBA[(Math.imul(n, 2654435761) >>> 16) & 1];
-    return { ...j, img: j.poses + "-" + ((Math.imul(n, 1597334677) >>> 16) % 6 + 1) + ".png" };
+  // Participantes confirmados (numero: datos). Los numeros que no estan aca quedan en incognito.
+  // Para agregar uno: su numero, el nick, su usuario de Kick y la imagen en img/jugadores/.
+  const JUGADORES = {
+    3:   { nombre:"ikaev",     kick:"ikaev",     img:"img/jugadores/003.png" },
+    14:  { nombre:"x",         kick:"7uz0u",     img:"img/jugadores/014.png" },
+    104: { nombre:"Ian_ken97", kick:"ian-ken97", img:"img/jugadores/104.png" }
   };
 
   const KICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2h6v6h2V5h2V2h8v7h-2v2h-2v2h2v2h2v7h-8v-3h-2v-3H9v6H3z"/></svg>';
   let numero = 0, revelados = 0;
   const leer = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch(_) { return def; } };
   const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(_) {} };
-  const vistos = new Set(leer("revelados", []));
+  const vistos = new Set(leer("revelados-v2", []));
   const rombos = [];
   function marco(u, v, nu, nv, clase){
     const e = document.createElement("div"), w = nu * D / Math.SQRT2 + 16, h = nv * D / Math.SQRT2 + 16;
@@ -277,15 +275,15 @@
     for (let u = u0; u < u0 + nu; u++) for (let v = v0; v < v0 + nv; v++) casillas.push(posicion(u + du, v + dv));
     casillas.sort((p, q) => p[1] - q[1] || p[0] - q[0]);      // numeracion por filas, de izquierda a derecha
     casillas.forEach(([x, y]) => {
-        const n = ++numero, txt = String(n).padStart(3, "0"), j = jugadorDe(n);
+        const n = ++numero, txt = String(n).padStart(3, "0"), j = JUGADORES[n];
         const b = crearRombo(x, y, "rombo");
         b.type = "button"; b.setAttribute("aria-label", "Jugador " + n);
         const oculto = '<span><span class="num">' + txt + '</span></span>';
-        const visible = '<span><img src="' + j.img + '" alt="" draggable="false"><span class="nombre">' + j.nombre +
+        const visible = j && '<span><img src="' + j.img + '" alt="" draggable="false"><span class="nombre">' + j.nombre +
           '</span><span class="kick" title="Abrir kick.com/' + j.kick + '">' + KICK + '</span></span>';
         b.innerHTML = oculto;
         const poner = ver => {
-          if (b.classList.contains("revelado") === ver) return;
+          if (!j || b.classList.contains("revelado") === ver) return;
           b.classList.toggle("revelado", ver);
           b.innerHTML = ver ? visible : oculto;
           b.setAttribute("aria-label", "Jugador " + n + (ver ? ": " + j.nombre : ""));
@@ -293,10 +291,11 @@
           revelados += ver ? 1 : -1;
           document.getElementById("revelados").textContent = revelados;
           ver ? vistos.add(n) : vistos.delete(n);
-          guardar("revelados", [...vistos]);
+          guardar("revelados-v2", [...vistos]);
         };
         b.poner = poner;
         b.onclick = e => {
+          if (!j) { b.classList.remove("vibra"); void b.offsetWidth; b.classList.add("vibra"); return; }  // todavia sin jugador
           if (e.target.closest(".kick")) { window.open("https://kick.com/" + j.kick, "_blank", "noopener"); return; }
           if (!b.classList.contains("revelado")) revelar(txt, j, () => poner(true));
         };
