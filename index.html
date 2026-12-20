@@ -54,8 +54,8 @@
   .rombo .kick { position:absolute; top:64px; left:50%; transform:translateX(-50%); width:17px; height:17px; border-radius:3px; }
   .kick:hover { background:#fff; }
   .emblema { position:absolute; width:166px; transform:translate(-50%,-50%); pointer-events:none; z-index:3; }
-  .franja { position:absolute; height:80px; transform-origin:0 50%; pointer-events:none; z-index:1; filter:drop-shadow(0 0 8px rgba(255,255,255,.55)); }
-  .franja svg { display:block; overflow:visible; }
+  .franja { position:absolute; height:14px; transform-origin:0 50%; pointer-events:none; z-index:1;
+    background:linear-gradient(90deg,#fff 65%,rgba(255,255,255,0)); filter:drop-shadow(0 0 8px rgba(255,255,255,.55)); }
   .emblema img { display:block; width:100%; height:auto; filter:drop-shadow(0 0 18px rgba(224,27,43,.95)); }
   .rombo.hallado { animation:latido .6s ease-in-out 4; }
   @keyframes aparecer { from { opacity:0; transform:scale(.6); } to { opacity:1; transform:scale(1); } }
@@ -308,31 +308,11 @@
   emblema.className = "emblema"; emblema.innerHTML = '<img src="img/logo.png" alt="" draggable="false">';
   const [ex, ey] = posicion(5.5, 5.5);              // centro del rombo grande
   emblema.style.left = ex + "px"; emblema.style.top = ey + "px";
-  // franjas blancas por los pasillos entre rombos; salen del logo y la punta ondea como una llama
-  const LARGO = (6 + SEP) * D / Math.SQRT2 + 20, CUADROS = 16;
-  function ondaFranja(fase, grosor, amplitud, desfase){
-    const arriba = [], abajo = [];
-    for (let i = 0; i <= 60; i++) {
-      const x = LARGO * i / 60, t = Math.max(0, (i / 60 - .55) / .45);   // t: 0 en la parte recta, 1 en la punta
-      const giro = 2 * Math.PI * (fase / CUADROS) - x / 22 + desfase;
-      const y = amplitud * t * t * Math.sin(giro);
-      const h = grosor * (1 - t * t * t) + 4 * Math.sin(Math.PI * t) * Math.sin(2 * giro);
-      arriba.push(x.toFixed(1) + " " + (y - Math.max(0, h)).toFixed(1));
-      abajo.unshift(x.toFixed(1) + " " + (y + Math.max(0, h)).toFixed(1));
-    }
-    return "M" + arriba.join("L") + "L" + abajo.join("L") + "Z";
-  }
-  function lengua(grosor, amplitud, desfase, opacidad, dur, inicio){
-    const cuadros = Array.from({ length: CUADROS + 1 }, (_, f) => ondaFranja(f, grosor, amplitud, desfase)).join(";");
-    return '<path fill="#fff" opacity="' + opacidad + '" d="' + ondaFranja(0, grosor, amplitud, desfase) + '">' +
-      '<animate attributeName="d" values="' + cuadros + '" dur="' + dur + 's" begin="-' + inicio + 's" repeatCount="indefinite"/></path>';
-  }
-  [45, 135, 225, 315].forEach((angulo, i) => {
+  // franjas blancas por los pasillos entre rombos, que salen desde el logo
+  [45, 135, 225, 315].forEach(angulo => {
     const f = document.createElement("div");
     f.className = "franja";
-    Object.assign(f.style, { left:ex + "px", top:ey + "px", width:LARGO + "px", transform:"translateY(-50%) rotate(" + angulo + "deg)" });
-    f.innerHTML = '<svg viewBox="0 -40 ' + LARGO + ' 80" width="' + LARGO + '" height="80">' +
-      lengua(3, 30, 2.6, .45, .9, i * .2) + lengua(2.5, 22, 4.4, .6, .7, i * .13) + lengua(7, 16, 0, 1, 1.1, i * .27) + '</svg>';
+    Object.assign(f.style, { left:ex + "px", top:ey + "px", width:(6 + SEP) * D / Math.SQRT2 + "px", transform:"translateY(-50%) rotate(" + angulo + "deg)" });
     mundo.appendChild(f);
   });
   mundo.appendChild(emblema);
