@@ -55,7 +55,16 @@
   .kick:hover { background:#fff; }
   .emblema { position:absolute; width:166px; transform:translate(-50%,-50%); pointer-events:none; z-index:3; }
   .franja { position:absolute; height:14px; transform-origin:0 50%; pointer-events:none; z-index:1;
-    background:linear-gradient(90deg,#fff 65%,rgba(255,255,255,0)); filter:drop-shadow(0 0 8px rgba(255,255,255,.55)); }
+    background:linear-gradient(90deg,#fff 68%,#ffe08a 86%,#ff7a18); border-radius:0 7px 7px 0; filter:drop-shadow(0 0 8px rgba(255,255,255,.55)); }
+  .fuego { position:absolute; width:0; height:0; pointer-events:none; z-index:2; }
+  .fuego b { position:absolute; left:-30px; top:-48px; width:60px; height:60px; border-radius:50% 0 50% 50%; transform-origin:50% 75%;
+    background:radial-gradient(circle at 50% 65%,#ff9a1f,#e8300c 60%,rgba(200,10,10,0) 75%); animation:llama .55s ease-in-out infinite alternate; mix-blend-mode:screen; }
+  .fuego b:nth-child(2) { left:-21px; top:-32px; width:42px; height:42px; background:radial-gradient(circle at 50% 65%,#ffe45c,#ff8a00 65%,rgba(255,120,0,0) 78%); animation-duration:.4s; }
+  .fuego b:nth-child(3) { left:-12px; top:-16px; width:24px; height:24px; background:radial-gradient(circle,#fff 30%,#ffe98a 65%,rgba(255,220,90,0) 78%); animation-duration:.3s; }
+  .fuego i { position:absolute; left:-3px; top:-20px; width:6px; height:6px; border-radius:50%; background:#ffb52e; box-shadow:0 0 8px 2px #ff6a00; animation:chispa 1.4s ease-out infinite; }
+  .fuego i:nth-of-type(odd) { --x:-28px; } .fuego i:nth-of-type(even) { --x:26px; } .fuego i:nth-of-type(3n) { --x:6px; width:4px; height:4px; }
+  @keyframes llama { from { transform:rotate(-52deg) scale(.9,.9) skew(4deg,4deg); } to { transform:rotate(-38deg) scale(1.12,1.18) skew(-5deg,-5deg); } }
+  @keyframes chispa { from { transform:translate(0,0) scale(1); opacity:1; } to { transform:translate(var(--x),-95px) scale(.2); opacity:0; } }
   .emblema img { display:block; width:100%; height:auto; filter:drop-shadow(0 0 18px rgba(224,27,43,.95)); }
   .rombo.hallado { animation:latido .6s ease-in-out 4; }
   @keyframes aparecer { from { opacity:0; transform:scale(.6); } to { opacity:1; transform:scale(1); } }
@@ -314,6 +323,14 @@
     f.className = "franja";
     Object.assign(f.style, { left:ex + "px", top:ey + "px", width:(6 + SEP) * D / Math.SQRT2 + "px", transform:"translateY(-50%) rotate(" + angulo + "deg)" });
     mundo.appendChild(f);
+    // llama en la punta: tres capas de fuego y unas chispas que suben
+    const largo = (6 + SEP) * D / Math.SQRT2 - 8, rad = angulo * Math.PI / 180;
+    const fuego = document.createElement("div");
+    fuego.className = "fuego";
+    fuego.style.left = (ex + largo * Math.cos(rad)) + "px"; fuego.style.top = (ey + largo * Math.sin(rad)) + "px";
+    fuego.innerHTML = '<b></b><b></b><b></b>' + '<i></i>'.repeat(6);
+    [...fuego.children].forEach((h, i) => h.style.animationDelay = -(i * .23 + angulo / 300) + "s");  // que no ardan igual
+    mundo.appendChild(fuego);
   });
   mundo.appendChild(emblema);
   const codigo = document.createElement("button");
