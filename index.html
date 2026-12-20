@@ -49,8 +49,10 @@
   .rombo.revelado > span { justify-content:flex-start; animation:aparecer .45s ease-out; }
   .rombo img { position:absolute; top:5px; left:50%; transform:translateX(-50%); height:46px; width:auto; max-width:none; pointer-events:none; }
   .rombo .nombre { position:absolute; top:49px; left:50%; transform:translateX(-50%); font-size:10px; line-height:13px; font-weight:900; background:#000; padding:0 5px; border-radius:2px; white-space:nowrap; }
-  .rombo .kick { position:absolute; top:64px; left:50%; transform:translateX(-50%); font-size:7px; line-height:11px; font-weight:900; color:#000; background:#53fc18; padding:0 4px; border-radius:2px; white-space:nowrap; }
-  .rombo .kick:hover { background:#fff; }
+  .kick { display:flex; align-items:center; justify-content:center; background:#53fc18; cursor:pointer; }
+  .kick svg { width:70%; height:70%; fill:#000; pointer-events:none; }
+  .rombo .kick { position:absolute; top:64px; left:50%; transform:translateX(-50%); width:17px; height:17px; border-radius:3px; }
+  .kick:hover { background:#fff; }
   .rombo.vacio { cursor:inherit; background:#2c1216; opacity:.55; pointer-events:none; }
   .rombo.hallado { animation:latido .6s ease-in-out 4; }
   @keyframes aparecer { from { opacity:0; transform:scale(.6); } to { opacity:1; transform:scale(1); } }
@@ -75,6 +77,34 @@
     .box { width:44px; }
     #buscar { width:110px; }
   }
+
+  /* ---- Escena de revelacion ---- */
+  #revelacion { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; overflow:hidden; text-align:center; background:rgba(5,0,1,.93); animation:entrar .4s ease-out; }
+  #revelacion[hidden] { display:none; }
+  #revelacion p { font-weight:900; letter-spacing:6px; text-transform:uppercase; color:#ff4a58; }
+  .rev-suspenso, .rev-jugador { position:relative; display:none; flex-direction:column; align-items:center; gap:14px; }
+  .suspenso .rev-suspenso, .mostrado .rev-jugador { display:flex; }
+  .suspenso .rev-suspenso p { animation:parpadeo .7s steps(2) infinite; }
+  .rev-rombo { width:min(240px,55vmin); aspect-ratio:1; margin:30px; display:flex; align-items:center; justify-content:center; }
+  .rev-rombo::before { content:""; position:absolute; width:min(170px,39vmin); aspect-ratio:1; transform:rotate(45deg); background:#120608; border:4px solid var(--rojo); box-shadow:0 0 40px var(--rojo); }
+  .rev-rombo span { position:relative; font-size:min(64px,14vmin); font-weight:900; }
+  .suspenso .rev-rombo { animation:temblar .12s linear infinite, crecer 3.6s ease-in forwards; }
+  .mostrado .rev-jugador { animation:golpe .7s cubic-bezier(.2,1.6,.4,1); }
+  #revImg { height:min(300px,40vh); max-width:80vw; object-fit:contain; filter:drop-shadow(0 0 28px var(--rojo)); }
+  #revNombre { font-size:clamp(2rem,8vw,4rem); font-weight:900; text-transform:uppercase; text-shadow:0 0 24px var(--rojo),0 5px 0 #000; }
+  #revKick { width:54px; height:54px; border-radius:10px; }
+  .rev-jugador small { opacity:.6; }
+  .rayos { position:absolute; width:200vmax; height:200vmax; opacity:0; background:repeating-conic-gradient(rgba(224,27,43,.28) 0 7deg, transparent 7deg 18deg); -webkit-mask:radial-gradient(circle,#000 5%,transparent 55%); mask:radial-gradient(circle,#000 5%,transparent 55%); }
+  .mostrado .rayos { opacity:1; animation:girar 14s linear infinite; }
+  .destello { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; }
+  .mostrado .destello { animation:destello .8s ease-out; }
+  @keyframes entrar { from { opacity:0; } }
+  @keyframes parpadeo { 50% { opacity:.35; } }
+  @keyframes temblar { 25% { translate:-4px 2px; } 50% { translate:3px -3px; } 75% { translate:-2px -2px; } }
+  @keyframes crecer { to { scale:1.45; filter:brightness(1.8); } }
+  @keyframes golpe { from { scale:2.6; opacity:0; } }
+  @keyframes girar { to { rotate:360deg; } }
+  @keyframes destello { from { opacity:1; } to { opacity:0; } }
 
   /* ---- Panel de admin y avisos en pantalla ---- */
   .modal { position:fixed; inset:0; z-index:100; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; padding:16px; }
@@ -156,6 +186,19 @@
     <button class="btn gris full" id="panelCerrar" type="button" style="margin-top:14px">Cerrar</button>
   </div></div>
 
+  <div id="revelacion" hidden role="dialog" aria-label="Revelación de jugador">
+    <div class="rayos"></div>
+    <div class="rev-suspenso"><p>Revelando jugador</p><div class="rev-rombo"><span id="revNumero"></span></div></div>
+    <div class="rev-jugador">
+      <p id="revJugador"></p>
+      <img id="revImg" alt="">
+      <h2 id="revNombre"></h2>
+      <a id="revKick" class="kick" target="_blank" rel="noopener"></a>
+      <small>Toca para cerrar</small>
+    </div>
+    <div class="destello"></div>
+  </div>
+
   <div id="aviso" hidden></div>
 
   <a class="marca-discord" href="https://discord.gg/cUS42QjPN6" target="_blank" rel="noopener" aria-label="Únete al Discord" title="Únete al Discord"><img src="img/marca.png" alt="PST Studios - Discord"></a>
@@ -193,6 +236,7 @@
   ];
   const jugadorDe = n => PRUEBA[(Math.imul(n, 2654435761) >>> 16) & 1];
 
+  const KICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2h6v6h2V5h2V2h8v7h-2v2h-2v2h2v2h2v7h-8v-3h-2v-3H9v6H3z"/></svg>';
   let numero = 0, revelados = 0;
   const rombos = [];
   for (const [cx, cy] of CENTROS) {
@@ -218,15 +262,20 @@
         b.type = "button"; b.setAttribute("aria-label", "Jugador " + n);
         const oculto = '<span><span class="num">' + txt + '</span></span>';
         const visible = '<span><img src="' + j.img + '" alt="" draggable="false"><span class="nombre">' + j.nombre +
-          '</span><span class="kick" title="Abrir kick.com/' + j.kick + '">/' + j.kick + '</span></span>';
+          '</span><span class="kick" title="Abrir kick.com/' + j.kick + '">' + KICK + '</span></span>';
         b.innerHTML = oculto;
-        b.onclick = e => {
-          if (e.target.classList.contains("kick")) { window.open("https://kick.com/" + j.kick, "_blank", "noopener"); return; }
-          const ver = b.classList.toggle("revelado");
+        const poner = ver => {
+          if (b.classList.contains("revelado") === ver) return;
+          b.classList.toggle("revelado", ver);
           b.innerHTML = ver ? visible : oculto;
           b.setAttribute("aria-label", "Jugador " + n + (ver ? ": " + j.nombre : ""));
           revelados += ver ? 1 : -1;
           document.getElementById("revelados").textContent = revelados;
+        };
+        b.onclick = e => {
+          if (e.target.closest(".kick")) { window.open("https://kick.com/" + j.kick, "_blank", "noopener"); return; }
+          if (b.classList.contains("revelado")) poner(false);
+          else revelar(txt, j, () => poner(true));
         };
         rombos.push(b);
       }
@@ -236,6 +285,37 @@
   codigo.id = "codigoBtn"; codigo.type = "button"; codigo.className = "codigo-btn"; codigo.textContent = "Código";
   codigo.style.left = ANCHO / 2 + "px"; codigo.style.top = (ALTO - 80) + "px";
   mundo.appendChild(codigo);                              // abajo de todo del mapa
+
+  // ----- Revelacion con suspenso -----
+  const escena = document.getElementById("revelacion"), SUSPENSO = 3600;
+  let relojes = [];
+  function tono(frec, fin, dur, vol, tipo){
+    if (!ctxListo()) return;
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+    o.type = tipo || "sine"; o.frequency.setValueAtTime(frec, t); o.frequency.exponentialRampToValueAtTime(fin, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
+  }
+  const latido = () => { tono(95, 40, .18, .9); relojes.push(setTimeout(() => tono(75, 35, .16, .6), 130)); };
+  const impacto = () => { tono(160, 28, 1.4, 1); [262, 330, 392, 523].forEach(f => tono(f, f, 1.6, .16, "sawtooth")); };
+  function cerrarEscena(){ relojes.forEach(clearTimeout); relojes = []; escena.hidden = true; escena.className = ""; }
+  function revelar(txt, j, alRevelar){
+    if (!escena.hidden) return;
+    detener();
+    escena.hidden = false; escena.className = "suspenso";
+    document.getElementById("revNumero").textContent = txt;
+    document.getElementById("revJugador").textContent = "JUGADOR #" + txt;
+    document.getElementById("revImg").src = j.img;
+    document.getElementById("revNombre").textContent = j.nombre;
+    const k = document.getElementById("revKick");
+    k.href = "https://kick.com/" + j.kick; k.setAttribute("aria-label", "Canal de Kick de " + j.nombre); k.innerHTML = KICK;
+    let t = 0, pausa = 620;                                  // latidos cada vez mas rapidos
+    while (t < SUSPENSO - 250) { relojes.push(setTimeout(latido, t)); t += pausa; pausa = Math.max(220, pausa * .84); }
+    relojes.push(setTimeout(() => { escena.className = "mostrado"; impacto(); alRevelar(); }, SUSPENSO));
+    relojes.push(setTimeout(cerrarEscena, SUSPENSO + 6000));
+  }
+  escena.addEventListener("click", e => { if (escena.className === "mostrado" && !e.target.closest("a")) cerrarEscena(); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && !escena.hidden) cerrarEscena(); });
 
   // ----- Camara: zoom y desplazamiento -----
   const cam = { x:0, y:0, z:1 };
@@ -309,7 +389,7 @@
   document.getElementById("zMenos").onclick = () => { detener(); zoomEn(...centro(), 1 / 1.35); };
   document.getElementById("zReset").onclick = () => { detener(); animar(vistaTotal(), 600); };
   addEventListener("keydown", e => {
-    if (e.target.closest("input") || !document.getElementById("panel").hidden || !document.getElementById("modalCodigo").hidden) return;
+    if (e.target.closest("input") || !escena.hidden || !document.getElementById("panel").hidden || !document.getElementById("modalCodigo").hidden) return;
     const mover = { ArrowLeft:[80,0], ArrowRight:[-80,0], ArrowUp:[0,80], ArrowDown:[0,-80] }[e.key];
     if (mover) { detener(); cam.x += mover[0]; cam.y += mover[1]; pintar(); }
     else if (e.key === "+" || e.key === "=") { detener(); zoomEn(...centro(), 1.35); }
