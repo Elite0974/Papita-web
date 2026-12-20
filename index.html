@@ -44,7 +44,7 @@
   .rombo .num { font-size:19px; font-weight:800; }
   .rombo:hover, .rombo:focus-visible, .rombo.hallado { background:var(--rojo); outline:0; }
   .rombo:hover::before, .rombo:focus-visible::before { background:radial-gradient(circle,#3a0d13 30%,#12070a); }
-  .rombo.revelado { background:#ff3344; }
+  .rombo.revelado { background:#ff3344; cursor:default; }
   .rombo.revelado::before { background:radial-gradient(circle at 50% 35%,#ff5a66,#a3101d 55%,#3d060b); }
   .rombo.revelado > span { justify-content:flex-start; animation:aparecer .45s ease-out; }
   .rombo img { position:absolute; top:5px; left:50%; transform:translateX(-50%); height:46px; width:64px; object-fit:contain; object-position:bottom; pointer-events:none; }
@@ -175,6 +175,11 @@
     </div>
     <h4>Cronómetro</h4>
     <button class="btn full" id="bTiempo" type="button">Mostrar el tiempo a todos</button>
+    <h4>Jugadores (a todos)</h4>
+    <div style="display:flex;gap:8px">
+      <button class="btn" style="flex:1" id="bMostrarTodos" type="button">Mostrar todos</button>
+      <button class="btn gris" style="flex:1" id="bOcultarTodos" type="button">Ocultar todos</button>
+    </div>
     <h4>Mensaje en pantalla</h4>
     <input type="text" id="msgInput" maxlength="100" placeholder="Escribe un mensaje...">
     <button class="btn full" id="bTexto" type="button">Enviar mensaje</button>
@@ -222,11 +227,11 @@
   }
   tick(); setInterval(tick, 250);
 
-  // ===== Mapa: dos rombos grandes unidos por la punta del medio = 115 jugadores =====
+  // ===== Mapa: 4 rombos (arriba, izquierda, derecha, abajo) = 115 jugadores =====
   const mapa = document.getElementById("mapa"), mundo = document.getElementById("mundo");
   const D = 100, MARGEN = 70, TOTAL = 115;          // D = diagonal de cada rombo
-  const CENTROS = [[4, 4], [11, 4]].map(([x, y]) => [x * D + MARGEN, y * D + MARGEN]);
-  const ANCHO = 15 * D + MARGEN * 2, ALTO = 8 * D + MARGEN * 2 + 90;
+  const CENTROS = [[0, -1], [-1, 0], [1, 0], [0, 1]].map(([x, y]) => [(6.35 + x * 3.35) * D + MARGEN, (6.35 + y * 3.35) * D + MARGEN]);
+  const ANCHO = 12.7 * D + MARGEN * 2, ALTO = 12.7 * D + MARGEN * 2 + 90;
   mundo.style.width = ANCHO + "px"; mundo.style.height = ALTO + "px";
 
   // PRUEBA: cuentas repartidas "al azar" (igual para todos los visitantes). Cambiar por los jugadores reales.
@@ -242,9 +247,12 @@
 
   const KICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2h6v6h2V5h2V2h8v7h-2v2h-2v2h2v2h2v7h-8v-3h-2v-3H9v6H3z"/></svg>';
   let numero = 0, revelados = 0;
+  const leer = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch(_) { return def; } };
+  const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(_) {} };
+  const vistos = new Set(leer("revelados", []));
   const rombos = [];
   for (const [cx, cy] of CENTROS) {
-    const fondo = document.createElement("div"), lado = 8 * D / Math.SQRT2 + 6;
+    const fondo = document.createElement("div"), lado = 6 * D / Math.SQRT2 + 6;
     fondo.className = "bloque";
     Object.assign(fondo.style, { width:lado+"px", height:lado+"px", left:(cx-lado/2)+"px", top:(cy-lado/2)+"px" });
     mundo.appendChild(fondo);
@@ -256,11 +264,10 @@
     mundo.appendChild(e); return e;
   }
   CENTROS.forEach(([cx, cy], lado) => {
-    [1,2,3,4,5,6,7,8,7,6,5,4,3,2,1].forEach((cuantos, fila) => {     // numeracion por filas
+    [1,2,3,4,5,6,5,4,3,2,1].forEach((cuantos, fila) => {     // numeracion por filas
       for (let i = 0; i < cuantos; i++) {
-        const x = cx + (i - (cuantos - 1) / 2) * D, y = cy + (fila - 7) * D / 2;
-        if (lado === 1 && fila === 7 && i === 0) continue;            // el del medio se comparte
-        if (fila < 2 || fila > 12) { crearRombo(x, y, "rombo vacio"); continue; }  // puntas decorativas
+        const x = cx + (i - (cuantos - 1) / 2) * D, y = cy + (fila - 5) * D / 2;
+        if (fila < 2 || fila > 8 || (i === 2 && (fila === 4 || (fila === 6 && lado === 3)))) { crearRombo(x, y, "rombo vacio"); continue; }  // huecos decorativos
         const n = ++numero, txt = String(n).padStart(3, "0"), j = jugadorDe(n);
         const b = crearRombo(x, y, "rombo");
         b.type = "button"; b.setAttribute("aria-label", "Jugador " + n);
@@ -273,15 +280,19 @@
           b.classList.toggle("revelado", ver);
           b.innerHTML = ver ? visible : oculto;
           b.setAttribute("aria-label", "Jugador " + n + (ver ? ": " + j.nombre : ""));
+          b.setAttribute("aria-disabled", ver);
           revelados += ver ? 1 : -1;
           document.getElementById("revelados").textContent = revelados;
+          ver ? vistos.add(n) : vistos.delete(n);
+          guardar("revelados", [...vistos]);
         };
+        b.poner = poner;
         b.onclick = e => {
           if (e.target.closest(".kick")) { window.open("https://kick.com/" + j.kick, "_blank", "noopener"); return; }
-          if (b.classList.contains("revelado")) poner(false);
-          else revelar(txt, j, () => poner(true));
+          if (!b.classList.contains("revelado")) revelar(txt, j, () => poner(true));
         };
         rombos.push(b);
+        if (vistos.has(n)) poner(true);
       }
     });
   });
@@ -481,7 +492,7 @@
     cli.on("connect", () => cli.subscribe([TOPIC, ESTADO], () => cli.publish(TOPIC, JSON.stringify({ t:"hola", from:ME }))));  // "hola": pide el estado a un admin conectado
     cli.on("message", (topic, payload) => {
       let d; try { d = JSON.parse(payload.toString()); } catch(_) { return; }
-      if (topic === ESTADO) { if (d) { mostrarTiempo = d.show === true; tick(); actualizarBtnTiempo(); } return; }
+      if (topic === ESTADO) { if (d) { mostrarTiempo = d.show === true; tick(); actualizarBtnTiempo(); aplicarCartas(d.cartas); } return; }
       if (!d || d.from === ME) return;
       if (d.t === "hola") { if (controlaTiempo) pubEstado(); return; }
       if (d.t === "sound") (SONIDOS[d.v] || sirena)();
@@ -534,8 +545,20 @@
     controlaTiempo = true; pubEstado(!mostrarTiempo, err => err ? estado("No se pudo enviar (" + err.message + ")", true) : estado("Listo \u2713"));
   };
   // El broker publico no guarda mensajes: esta pestaña re-emite el estado para quien entre despues
-  let controlaTiempo = false;
-  function pubEstado(show = mostrarTiempo, cb){ if (cli && cli.connected) cli.publish(ESTADO, JSON.stringify({ show }), { qos: 0 }, cb); }
+  let controlaTiempo = false, cartas, ultimaOrden = leer("orden", null);
+  function aplicarCartas(c){
+    if (!c || c.id === ultimaOrden || (c.v !== "mostrar" && c.v !== "ocultar")) return;
+    ultimaOrden = c.id; guardar("orden", c.id); cerrarEscena();
+    rombos.forEach(r => r.poner(c.v === "mostrar"));
+  }
+  function ordenCartas(v){
+    if (!cli || !cli.connected) return estado("Sin conexión con el servidor de avisos, intenta de nuevo en unos segundos", true);
+    cartas = { v, id: Date.now() }; controlaTiempo = true; aplicarCartas(cartas); estado("Enviando...");
+    pubEstado(mostrarTiempo, err => err ? estado("No se pudo enviar (" + err.message + ")", true) : estado("Listo \u2713"));
+  }
+  $("bMostrarTodos").onclick = () => ordenCartas("mostrar");
+  $("bOcultarTodos").onclick = () => ordenCartas("ocultar");
+  function pubEstado(show = mostrarTiempo, cb){ if (cli && cli.connected) cli.publish(ESTADO, JSON.stringify({ show, cartas }), { qos: 0 }, cb); }
   setInterval(() => { if (controlaTiempo) pubEstado(); }, 8000);
   actualizarBtnTiempo();
   $("bTexto").onclick = () => { const v = $("msgInput").value.trim(); if (!v) return estado("Escribe algo primero", true); enviar({ t:"text", v:v.slice(0,100) }); $("msgInput").value = ""; };
