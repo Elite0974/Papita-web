@@ -54,6 +54,8 @@
   .rombo .kick { position:absolute; top:64px; left:50%; transform:translateX(-50%); width:17px; height:17px; border-radius:3px; }
   .kick:hover { background:#fff; }
   .emblema { position:absolute; width:166px; transform:translate(-50%,-50%); pointer-events:none; z-index:3; }
+  .franja { position:absolute; height:14px; transform-origin:0 50%; pointer-events:none; z-index:1;
+    background:linear-gradient(90deg,#fff 65%,rgba(255,255,255,0)); filter:drop-shadow(0 0 8px rgba(255,255,255,.55)); }
   .emblema img { display:block; width:100%; height:auto; filter:drop-shadow(0 0 18px rgba(224,27,43,.95)); }
   .rombo.hallado { animation:latido .6s ease-in-out 4; }
   @keyframes aparecer { from { opacity:0; transform:scale(.6); } to { opacity:1; transform:scale(1); } }
@@ -306,6 +308,13 @@
   emblema.className = "emblema"; emblema.innerHTML = '<img src="img/logo.png" alt="" draggable="false">';
   const [ex, ey] = posicion(5.5, 5.5);              // centro del rombo grande
   emblema.style.left = ex + "px"; emblema.style.top = ey + "px";
+  // franjas blancas por los pasillos entre rombos, que salen desde el logo
+  [45, 135, 225, 315].forEach(angulo => {
+    const f = document.createElement("div");
+    f.className = "franja";
+    Object.assign(f.style, { left:ex + "px", top:ey + "px", width:(6 + SEP) * D / Math.SQRT2 + "px", transform:"translateY(-50%) rotate(" + angulo + "deg)" });
+    mundo.appendChild(f);
+  });
   mundo.appendChild(emblema);
   const codigo = document.createElement("button");
   codigo.id = "codigoBtn"; codigo.type = "button"; codigo.className = "codigo-btn"; codigo.textContent = "Código";
