@@ -37,7 +37,6 @@
   #mundo { position:absolute; left:0; top:0; transform-origin:0 0; }
   .bloque { position:absolute; transform:rotate(45deg); background:#110b0c; border:3px solid #4a1a20;
     box-shadow:0 0 0 10px #0d0809, 0 0 0 12px #6e1520, 0 0 50px 12px rgba(224,27,43,.22); }
-  .division { position:absolute; transform:rotate(45deg); border:4px solid var(--rojo); box-shadow:0 0 14px rgba(224,27,43,.7); pointer-events:none; z-index:2; }
   .rombo, .rombo::before, .rombo > span { clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); }
   .rombo { position:absolute; width:94px; height:94px; border:0; cursor:pointer; background:#5c1a22; color:#fff; font-family:inherit; -webkit-tap-highlight-color:transparent; }
   .rombo::before { content:""; position:absolute; inset:2px; background:radial-gradient(circle,#171112 40%,#060405); }
@@ -54,9 +53,8 @@
   .kick svg { width:70%; height:70%; fill:#000; pointer-events:none; }
   .rombo .kick { position:absolute; top:64px; left:50%; transform:translateX(-50%); width:17px; height:17px; border-radius:3px; }
   .kick:hover { background:#fff; }
-  .rombo.emblema, .rombo.emblema:hover { cursor:inherit; background:var(--rojo); pointer-events:none; }
-  .rombo.emblema img { height:auto; width:76px; margin:0; filter:none; position:static; transform:none; }
-  .rombo.emblema > span { justify-content:center; }
+  .emblema { position:absolute; width:190px; transform:translate(-50%,-50%); pointer-events:none; z-index:3; }
+  .emblema img { display:block; width:100%; height:auto; filter:drop-shadow(0 0 18px rgba(224,27,43,.95)); }
   .rombo.hallado { animation:latido .6s ease-in-out 4; }
   @keyframes aparecer { from { opacity:0; transform:scale(.6); } to { opacity:1; transform:scale(1); } }
   @keyframes latido { 50% { transform:scale(1.18); } }
@@ -236,8 +234,10 @@
   // Cada bloque: [columna inicial, fila inicial, columnas, filas] en la grilla girada. 30 jugadores cada uno,
   // girando alrededor de la casilla central (5,5), que lleva el logo.
   const BLOQUES = [[0, 0, 6, 5], [0, 5, 5, 6], [6, 0, 5, 6], [5, 6, 6, 5]];   // arriba, izquierda, derecha, abajo
-  const ANCHO = 11 * D + MARGEN * 2, ALTO = 11 * D + MARGEN * 2 + 90;
-  const posicion = (u, v) => [ANCHO / 2 + (u - v) * D / 2, MARGEN + D / 2 + (u + v) * D / 2];
+  const SEP = .8;                                   // cuanto se separa cada rombo del centro
+  const ANCHO = (11 + 2 * SEP) * D + MARGEN * 2, ALTO = (11 + 2 * SEP) * D + MARGEN * 2 + 90;
+  const posicion = (u, v) => [ANCHO / 2 + (u - v) * D / 2, MARGEN + D / 2 + (u + v + 2 * SEP) * D / 2];
+  const hacia = ([u0, v0]) => [u0 ? SEP : -SEP, v0 ? SEP : -SEP];
   mundo.style.width = ANCHO + "px"; mundo.style.height = ALTO + "px";
 
   // PRUEBA: cuentas repartidas "al azar" (igual para todos los visitantes). Cambiar por los jugadores reales.
@@ -258,13 +258,13 @@
   const vistos = new Set(leer("revelados", []));
   const rombos = [];
   function marco(u, v, nu, nv, clase){
-    const e = document.createElement("div"), w = nu * D / Math.SQRT2, h = nv * D / Math.SQRT2;
+    const e = document.createElement("div"), w = nu * D / Math.SQRT2 + 16, h = nv * D / Math.SQRT2 + 16;
     const [cx, cy] = posicion(u + (nu - 1) / 2, v + (nv - 1) / 2);
     e.className = clase;
     Object.assign(e.style, { width:w+"px", height:h+"px", left:(cx-w/2)+"px", top:(cy-h/2)+"px" });
     mundo.appendChild(e);
   }
-  marco(0, 0, 11, 11, "bloque");
+  BLOQUES.forEach(b => { const [du, dv] = hacia(b); marco(b[0] + du, b[1] + dv, b[2], b[3], "bloque"); });
   function crearRombo(x, y, clase){
     const e = document.createElement("button");
     e.className = clase; e.x = x; e.y = y;
@@ -272,8 +272,8 @@
     mundo.appendChild(e); return e;
   }
   BLOQUES.forEach(([u0, v0, nu, nv]) => {
-    const casillas = [];
-    for (let u = u0; u < u0 + nu; u++) for (let v = v0; v < v0 + nv; v++) casillas.push(posicion(u, v));
+    const casillas = [], [du, dv] = hacia([u0, v0]);
+    for (let u = u0; u < u0 + nu; u++) for (let v = v0; v < v0 + nv; v++) casillas.push(posicion(u + du, v + dv));
     casillas.sort((p, q) => p[1] - q[1] || p[0] - q[0]);      // numeracion por filas, de izquierda a derecha
     casillas.forEach(([x, y]) => {
         const n = ++numero, txt = String(n).padStart(3, "0"), j = jugadorDe(n);
@@ -303,11 +303,10 @@
         if (vistos.has(n)) poner(true);
     });
   });
-  BLOQUES.forEach(b => marco(...b, "division"));             // lineas que separan los 4 rombos
   const emblema = document.createElement("div");
-  emblema.className = "rombo emblema"; emblema.innerHTML = '<span><img src="img/logo.png" alt="" draggable="false"></span>';
-  const [ex, ey] = posicion(5, 5);
-  emblema.style.left = (ex - 47) + "px"; emblema.style.top = (ey - 47) + "px";
+  emblema.className = "emblema"; emblema.innerHTML = '<img src="img/logo.png" alt="" draggable="false">';
+  const [ex, ey] = posicion(5, 5);              // centro del rombo grande
+  emblema.style.left = ex + "px"; emblema.style.top = ey + "px";
   mundo.appendChild(emblema);
   const codigo = document.createElement("button");
   codigo.id = "codigoBtn"; codigo.type = "button"; codigo.className = "codigo-btn"; codigo.textContent = "Código";
