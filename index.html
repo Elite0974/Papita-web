@@ -53,6 +53,9 @@
   .kick svg { width:70%; height:70%; fill:#000; pointer-events:none; }
   .rombo .kick { position:absolute; top:64px; left:50%; transform:translateX(-50%); width:17px; height:17px; border-radius:3px; }
   .kick:hover { background:#fff; }
+  .rombo.emblema, .rombo.emblema:hover { cursor:inherit; background:var(--rojo); pointer-events:none; }
+  .rombo.emblema img { height:auto; width:76px; margin:0; filter:none; position:static; transform:none; }
+  .rombo.emblema > span { justify-content:center; }
   .rombo.hallado { animation:latido .6s ease-in-out 4; }
   @keyframes aparecer { from { opacity:0; transform:scale(.6); } to { opacity:1; transform:scale(1); } }
   @keyframes latido { 50% { transform:scale(1.18); } }
@@ -133,7 +136,7 @@
     <img class="logo" src="img/logo.png" alt="Papita Peru Games">
     <div class="titulo">
       <h1>Papita Peru Games: Revelación de jugadores</h1>
-      <p>Evento de Minecraft · 115 jugadores invitados <span class="badge">Revelados: <span id="revelados">0</span> / 115</span></p>
+      <p>Evento de Minecraft · 120 jugadores invitados <span class="badge">Revelados: <span id="revelados">0</span> / 120</span></p>
     </div>
     <div class="timer">
       <p>Tiempo<br>restante</p>
@@ -226,13 +229,14 @@
   }
   tick(); setInterval(tick, 250);
 
-  // ===== Mapa: 4 rombos de distinto tamaño en cruz = 115 jugadores =====
+  // ===== Mapa: 4 rombos de distinto tamaño en cruz = 120 jugadores =====
   const mapa = document.getElementById("mapa"), mundo = document.getElementById("mundo");
-  const D = 100, MARGEN = 70, TOTAL = 115;          // D = diagonal de cada rombo
-  // lado de cada rombo (arriba, izquierda, derecha, abajo): 7² + 5² + 5² + 4² = 115, todos completos y simetricos
-  const LADOS = [7, 5, 5, 4];
-  const CENTROS = [[0, -3.675], [-2.675, 0], [2.675, 0], [0, 2.175]].map(([x, y]) => [(5.175 + x) * D + MARGEN, (7.175 + y) * D + MARGEN]);
-  const ANCHO = 10.35 * D + MARGEN * 2, ALTO = 11.35 * D + MARGEN * 2 + 90;
+  const D = 100, MARGEN = 70, TOTAL = 120;          // D = diagonal de cada rombo
+  // lado de cada rombo (arriba, izquierda, derecha, abajo): 36 + 24 + 24 + 36 = 120.
+  // Los de los costados (5x5) se unen en la casilla del centro, que lleva el logo.
+  const LADOS = [6, 5, 5, 6];
+  const CENTROS = [[0, -3.85], [-2, 0], [2, 0], [0, 3.85]].map(([x, y]) => [(4.5 + x) * D + MARGEN, (6.85 + y) * D + MARGEN]);
+  const ANCHO = 9 * D + MARGEN * 2, ALTO = 13.7 * D + MARGEN * 2 + 90;
   mundo.style.width = ANCHO + "px"; mundo.style.height = ALTO + "px";
 
   // PRUEBA: cuentas repartidas "al azar" (igual para todos los visitantes). Cambiar por los jugadores reales.
@@ -269,6 +273,7 @@
     Array.from({ length: 2 * k - 1 }, (_, f) => k - Math.abs(f - (k - 1))).forEach((cuantos, fila) => {  // numeracion por filas
       for (let i = 0; i < cuantos; i++) {
         const x = cx + (i - (cuantos - 1) / 2) * D, y = cy + (fila - (k - 1)) * D / 2;
+        if (fila === k - 1 && ((lado === 1 && i === cuantos - 1) || (lado === 2 && i === 0))) continue;  // casilla del logo
         const n = ++numero, txt = String(n).padStart(3, "0"), j = jugadorDe(n);
         const b = crearRombo(x, y, "rombo");
         b.type = "button"; b.setAttribute("aria-label", "Jugador " + n);
@@ -297,6 +302,10 @@
       }
     });
   });
+  const emblema = document.createElement("div");
+  emblema.className = "rombo emblema"; emblema.innerHTML = '<span><img src="img/logo.png" alt="" draggable="false"></span>';
+  emblema.style.left = (4.5 * D + MARGEN - 47) + "px"; emblema.style.top = (6.85 * D + MARGEN - 47) + "px";
+  mundo.appendChild(emblema);
   const codigo = document.createElement("button");
   codigo.id = "codigoBtn"; codigo.type = "button"; codigo.className = "codigo-btn"; codigo.textContent = "Código";
   codigo.style.left = ANCHO / 2 + "px"; codigo.style.top = (ALTO - 80) + "px";
