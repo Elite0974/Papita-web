@@ -135,7 +135,7 @@
     <img class="logo" src="img/logo.png" alt="Papita Peru Games">
     <div class="titulo">
       <h1>Papita Peru Games: Revelación de jugadores</h1>
-      <p>Evento de Minecraft · 120 jugadores invitados <span class="badge">Revelados: <span id="revelados">0</span> / 120</span></p>
+      <p>Evento de Minecraft · 144 jugadores invitados <span class="badge">Revelados: <span id="revelados">0</span> / 144</span></p>
     </div>
     <div class="timer">
       <p>Tiempo<br>restante</p>
@@ -228,14 +228,13 @@
   }
   tick(); setInterval(tick, 250);
 
-  // ===== Mapa: un rombo grande de 11x11 con 4 rombos adentro = 120 jugadores + logo =====
+  // ===== Mapa: un rombo grande formado por 4 rombos de 6x6 = 144 jugadores, logo al centro =====
   const mapa = document.getElementById("mapa"), mundo = document.getElementById("mundo");
-  const D = 100, MARGEN = 70, TOTAL = 120;          // D = diagonal de cada rombo
-  // Cada bloque: [columna inicial, fila inicial, columnas, filas] en la grilla girada. 30 jugadores cada uno,
-  // girando alrededor de la casilla central (5,5), que lleva el logo.
-  const BLOQUES = [[0, 0, 6, 5], [0, 5, 5, 6], [6, 0, 5, 6], [5, 6, 6, 5]];   // arriba, izquierda, derecha, abajo
-  const SEP = .8;                                   // cuanto se separa cada rombo del centro
-  const ANCHO = (11 + 2 * SEP) * D + MARGEN * 2, ALTO = (11 + 2 * SEP) * D + MARGEN * 2 + 90;
+  const D = 100, MARGEN = 70, TOTAL = 144;          // D = diagonal de cada rombo
+  // Cada bloque: [columna inicial, fila inicial, columnas, filas] en la grilla girada (36 jugadores cada uno)
+  const BLOQUES = [[0, 0, 6, 6], [0, 6, 6, 6], [6, 0, 6, 6], [6, 6, 6, 6]];   // arriba, izquierda, derecha, abajo
+  const SEP = 1.7;                                   // cuanto se separa cada rombo del centro
+  const ANCHO = (12 + 2 * SEP) * D + MARGEN * 2, ALTO = (12 + 2 * SEP) * D + MARGEN * 2 + 90;
   const posicion = (u, v) => [ANCHO / 2 + (u - v) * D / 2, MARGEN + D / 2 + (u + v + 2 * SEP) * D / 2];
   const hacia = ([u0, v0]) => [u0 ? SEP : -SEP, v0 ? SEP : -SEP];
   mundo.style.width = ANCHO + "px"; mundo.style.height = ALTO + "px";
@@ -305,7 +304,7 @@
   });
   const emblema = document.createElement("div");
   emblema.className = "emblema"; emblema.innerHTML = '<img src="img/logo.png" alt="" draggable="false">';
-  const [ex, ey] = posicion(5, 5);              // centro del rombo grande
+  const [ex, ey] = posicion(5.5, 5.5);              // centro del rombo grande
   emblema.style.left = ex + "px"; emblema.style.top = ey + "px";
   mundo.appendChild(emblema);
   const codigo = document.createElement("button");
